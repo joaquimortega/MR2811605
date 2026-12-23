@@ -17,3 +17,8 @@
 The coefficient argument in item 5 is right in every detail (including `μ_j = 0`, and `Σ r_j ≤ 1`, which also covers m = 0). The following make M1 short; all are compiled in the store.
    - `exists_perm_comp_eq_iff` is `Sym.ofFn_eq_ofFn_iff.symm.trans Sym.sum_single_eq_sum_single_iff.symm` (`TauCeti.Data.Sym.Basic`). `List.perm_ofFn_iff` does not exist; `Sym.ofFn_surjective` gives an index for every exponent of degree m.
    - `classCard g * ∏ (μ j)! = m!`: `TauCeti.natCard_orbit_mul_natCard_fiberSubgroup`, `TauCeti.natCard_fiberSubgroup` and `TauCeti.mem_orbit_domMulAct_iff` (`TauCeti.GroupTheory.Perm.FiberSubgroup`). The routes through `Multiset.multinomial` or `Finset.sum_pow_eq_sum_piAntidiag` are longer.
+
+## Implementation notes
+- Item 1 is `Sym.ofFn_eq_ofFn_iff` with `Sym.sum_single_eq_sum_single_iff`; the orbit count of item 5 is the orbit-stabilizer lemma of Tau Ceti `GroupTheory/Perm/FiberSubgroup`.
+- The polynomial Q of item 5 is the sum of the monomials `t^{h}` with coefficient `B(z∘h) ∏_l r_{h l}`; its norm is bounded on the torus by the maximum principle.
+- `norm_polarForm_update_le` holds without the hypothesis m ≥ 2.

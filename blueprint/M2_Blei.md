@@ -17,3 +17,9 @@ I checked the arithmetic in detail: `u p_{m-1} + 2v = p_m` and `u + v = 1` with 
    `Finset.inner_mul_le_norm_mul_norm`, `Finset.inner_le_nnorm_mul_nnorm`, `NNReal.prod_sum_rpow…` do not exist. `ENNReal.lintegral_prod_norm_pow_le` does, but it is quicker to prove
    `∑ j, ∏ i, f i j ^ w i ≤ ∏ i, (∑ j, f i j) ^ w i` (f ≥ 0, w_i > 0, Σ w_i = 1): if some `F_i = Σ_j f_ij = 0` both sides are ≥ 0 and the left one is 0; otherwise `Real.geom_mean_le_arith_mean_weighted` for `f_ij/F_i`, multiplied by `∏ F_i^{w_i}`, and sum over j. The same lemma with two factors gives step 1.
    Prove first the power form `Σ c^{2m/(m+1)} ≤ ∏_k B_k^{2/(m+1)}` by induction, and take the root once at the end. `scratch/BleiProof.lean`.
+
+## Implementation notes
+- The index split off in the induction is the first one (`Fin.cons`), not the last.
+- Both Hölder steps are one lemma, `∑_j ∏_i f_ij^{w_i} ≤ ∏_i (∑_j f_ij)^{w_i}` with `∑ w_i = 1`, proved by weighted AM–GM.
+- Lemma 1 holds also for m = 0, so there is no hypothesis on m.
+- `sum_insertNth` (separation of the k-th index in a sum) is public in `Blei.lean`, which both users in M4 import.

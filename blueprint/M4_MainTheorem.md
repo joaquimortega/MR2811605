@@ -18,3 +18,9 @@ Littlewood: m = 2, `Fin 2 → σ ≃ σ × σ`.
 "D ≤ n^m … Corollary 1; m = 1 by S(1,n) = 1" leaves n = 1, m ≥ 2 uncovered, because `corollary1` assumes n > 1. *Fix*: with findings 1 and 3 there is nothing to do. Otherwise: for n = 1, `sidonConst_le_sqrt_choose` gives `S(m,1) ≤ √(binom(m,m)) = 1 ≤ C^m · 1`.
    Explicit constant: with m = k + 1, `(1+1/k)^k ≤ 3`, `√(k+1) ≤ 2^k`, `√2 ≤ 3/2`, so the product is `≤ 3·3^k ≤ 6^{k+1}`: C = 6. For `D ≤ n^m` use directly `MvPolynomial.card_support_le_pow_of_isHomogeneous` (Tau Ceti `RingTheory/MvPolynomial/Homogeneous/Basic`), so that the binomial coefficient does not appear.
    Order: the set in `isLeast_sidonConst` is nonempty by (8), which comes later in the file. Prove first, as a helper, `coeffSum P ≤ √(binom(n+m-1,m)) * supNorm P` for one polynomial. `IsClosed.csInf_mem` is not needed: if `supNorm P > 0`, `coeffSum P / supNorm P ≤ C` for all C of the set, so it is `≤ sInf` (`le_csInf`); if it is 0, P = 0.
+
+## Implementation notes
+- (14) holds for every m, including m = 0.
+- Corollary 1 uses `Real.rpow_sum_le_const_mul_sum_rpow` for the Hölder step, and is proved for m ≥ 1 as a private lemma, which also gives `S(1,n) = 1`.
+- (7) holds with C = 6, with `D ≤ n^m`; the case n = 1 needs no separate argument.
+- That `S(m,n)` belongs to its defining set is shown by `le_csInf` applied to `coeffSum P / supNorm P`, not by closedness.

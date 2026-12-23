@@ -20,3 +20,8 @@ All statements hold for a finite set σ of variables; use `Fintype.ofFinite` / `
      declare `instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) := ⟨by simp⟩` (then the instance for the torus is found). This is needed also in M3, M4 and M6; put it once, as a public instance, in `Polydisc.lean`.
    - Item 8: `Finset.card_finsuppAntidiag` does not exist; the lemma is `Finset.card_finsuppAntidiag_nat_eq_choose`.
    - `exists_torus_eval_eq_supNorm`: `RCLike.exists_norm_eq_mul_self` gives the phase.
+
+## Implementation notes
+- The maximum principle is proved for arbitrary σ: only the variables `P.vars` matter, so the other coordinates of z are replaced by 1.
+- The auxiliary lemmas do not need σ finite; `supNorm_eq_zero_iff` and `norm_coeff_le_supNorm` come after Parseval, from which they follow.
+- `norm_torusPoint` and `continuous_torusPoint` are public: M4 uses them.
