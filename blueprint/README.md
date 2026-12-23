@@ -22,3 +22,6 @@ The statements are in the `.lean` files; the documents `Mx_*.md` give the proofs
 
 All results that the paper quotes and uses are proved; there are no hypotheses from the literature.
 Notation in the documents: `L(x) = √(log x log log x)` (`logScale`); `‖P‖ = supNorm P`; `p = 2m/(m+1)`; `D = binom(n+m-1, m)`.
+
+The reviews in `reviews/` refer to the first version of the statements and of these documents (tag `scaffold`). Their findings have been applied: the superfluous hypotheses are gone, items 4 and 5 of section 1 of `NOTEBOOK.md` have been rewritten, and the proofs that the referees found in Lean are now part of the library. The scratch files that the reviews mention are not in the repository.
+Two statements were added after the reviews: `exists_rpow_le_pow_mul_sidonConst` and `exists_mul_supNorm_lt_of_lt`.

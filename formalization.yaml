@@ -63,6 +63,9 @@ status:
     Everything the paper proves, and the quoted results that its proofs use, without literature
     hypotheses. 6721 lines in BohnenblustHille/ (19 files); no sorry, axiom or
     native_decide; no linter warning with the Mathlib standard set; 40 theorems checked by lake comparator.
+    Not formalized (quoted in the paper for the history, and not used): Bohr's theorem on abscissas of convergence
+    and the solution of Bohr's absolute convergence problem; the optimality of the exponents for multilinear forms;
+    the earlier estimates of the constants D_m, of the Bohr radius and of S(N); the results on the unit balls of l^p.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
