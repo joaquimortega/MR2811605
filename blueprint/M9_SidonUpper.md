@@ -11,14 +11,14 @@ The paper refers to [12, Section 2.2], with Theorem 1 in place of [12, Lemme 2.4
  The terms with m = 0 are ≤ (1+log₂N)^w ‖Q‖, much smaller than the claim since `√N` dominates.
  The conclusion is for `dirichletSidon N`: the bound is a member of the set of the definition (`csInf_le`).
  Implementation: put `ℓ = log N`, `u = log ℓ`, and treat the asymptotic statements separately (`isLittleO` lemmas `isLittleO_log_rpow_atTop`), composed with `tendsto_natCast_atTop_atTop` and `Real.tendsto_log_atTop`.
-**Additions of the referee rv3.** η < 1/6 is needed (so that 1/2 - 3η > 0). The sum over primes is bounded at N, not at N/k (monotone in N; N/k can be 1). For n = kl only existence is needed (`exists_eq_mul_smooth_rough`, scratch rv3_misc). The second projection condition can be `Ω(n) = Ω(k) + m`. For m = 1 use `bohnenblustHille` with m = 1 (constant 1, exponents 1); or, without polynomials: the l are primes > w; take χ with `χ(l) = conj(a_{kl})/|a_{kl}|` (1 if a_{kl} = 0, and at the other primes).
+**Additions of the referee rv3.** η < 1/6 is needed (so that 1/2 - 3η > 0). The sum over primes is bounded at N, not at N/k (monotone in N; N/k can be 1). For n = kl only existence is needed (`exists_eq_mul_smooth_rough`). The second projection condition can be `Ω(n) = Ω(k) + m`. For m = 1 use `bohnenblustHille` with m = 1 (constant 1, exponents 1); or, without polynomials: the l are primes > w; take χ with `χ(l) = conj(a_{kl})/|a_{kl}|` (1 if a_{kl} = 0, and at the other primes).
 
 ## Implementation notes
 * `sum_norm_rough_le`: the variables are the primes `w < p ≤ N`; the exponent of `l` is `l.factorization` restricted to them. The estimate through Theorem 1 and Hölder is a private lemma (`sum_norm_le_of_supNorm_le`). `m = 1` needs no separate argument: `bohnenblustHille` and Hölder cover it (only `(1+1/(m-1))^{m-1} ≤ e` is split). The projection uses the functions `v_p` (`p ≤ w`) and `Ω`, with value `Ω(k) + m`.
 * The bound `D` of the estimate is `exp(ℓ - m log(w/2) + wS)`, with `ℓ = log N` and `S` the sum over the primes `≤ N`; it does not depend on `k`.
 * The term `m = 0` is bounded by the same quantity as the others, so the total is `(1+log₂N)^{w+1}` times one bound.
 * `η = ε²/12`, after reducing to `ε ≤ 1`. The only asymptotic input for the error terms is `log ℓ ≤ c ℓ^{2η}`; the errors are then `≤ (6+2C) ℓ^{1/2-η} u`.
-* `two_pow_cardFactors_le` is public in this file. The lemmas on `logScale` are in `LogScale.lean`, together with those used by Corollary 2.
+* `2^Ω(n) ≤ n` is `ArithmeticFunction.two_pow_cardFactors_le` of Tau Ceti. The lemmas on `logScale` are in `LogScale.lean`, together with those used by Corollary 2.
 
 Quality pass:
 * `sum_norm_le_of_supNorm_le` is split into `exists_isHomogeneous_of_primeFactors` (the polynomial) and `sum_norm_le_card_rpow_mul` (Hölder); `(1+1/(m-1))^{m-1} ≤ e` is `Real.one_add_inv_pow_le_exp`.

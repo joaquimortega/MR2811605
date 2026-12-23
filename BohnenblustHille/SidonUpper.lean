@@ -9,6 +9,7 @@ public import BohnenblustHille.MainTheorem
 public import BohnenblustHille.BohrCorrespondence
 public import BohnenblustHille.SmoothNumbers
 public import BohnenblustHille.LogScale
+public import TauCeti.NumberTheory.ArithmeticFunction.Misc
 
 /-!
 # The Sidon constant of `{log n : n ≤ N}`: upper estimate
@@ -273,12 +274,6 @@ private theorem exists_eq_mul_smooth_rough {n : ℕ} (hn : n ≠ 0) (w : ℕ) :
       rcases mem_union.1 hp with h | h
       exacts [h2 p h, h4 p h]
 
-/-- `2 ^ Ω(n) ≤ n`. -/
-theorem two_pow_cardFactors_le {n : ℕ} (hn : n ≠ 0) : 2 ^ Ω n ≤ n := by
-  rw [ArithmeticFunction.cardFactors_apply]
-  refine (List.pow_length_le_prod _ _ fun p hp ↦
-    (Nat.prime_of_mem_primeFactorsList hp).two_le).trans_eq (Nat.prod_primeFactorsList hn)
-
 /-- Splitting `n = k l` into small and large primes: a bound `T` for every block, with `k` and
 `m = Ω(l)` fixed, gives a bound for the whole sum. -/
 private theorem sum_norm_le_of_blocks (a : ℕ → ℂ) (N w : ℕ) {T : ℝ} (hT : 0 ≤ T)
@@ -302,7 +297,7 @@ private theorem sum_norm_le_of_blocks (a : ℕ → ℂ) (N w : ℕ) {T : ℝ} (h
     have hlk : l ≤ N / k := (Nat.le_div_iff_mul_le hk1).2 (mul_comm k l ▸ hnN)
     have hΩ : Ω l < M := by
       have : Ω l ≤ Nat.log 2 N := Nat.le_log_of_pow_le one_lt_two
-        ((two_pow_cardFactors_le hl0).trans (hlk.trans (Nat.div_le_self _ _)))
+        ((ArithmeticFunction.two_pow_cardFactors_le hl0).trans (hlk.trans (Nat.div_le_self _ _)))
       omega
     refine mem_image.2 ⟨⟨(k, Ω l), l⟩, mem_sigma.2 ⟨mem_product.2 ⟨?_, mem_range.2 hΩ⟩, ?_⟩, rfl⟩
     · exact mem_filter.2 ⟨mem_Icc.2 ⟨hk1, hkN⟩, hk⟩

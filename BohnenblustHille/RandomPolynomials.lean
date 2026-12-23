@@ -61,10 +61,8 @@ private lemma signed_sum_monomial {σ : Type*} {m : ℕ} {P : MvPolynomial σ �
 private def netPoint {n G : ℕ} (w : Fin n → Fin G) (i : Fin n) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * ((w i : ℕ) : ℂ) / G)
 
-private lemma norm_netPoint {n G : ℕ} (w : Fin n → Fin G) (i : Fin n) : ‖netPoint w i‖ = 1 := by
-  have : 2 * Real.pi * Complex.I * ((w i : ℕ) : ℂ) / G =
-      ((2 * Real.pi * (w i : ℕ) / G : ℝ) : ℂ) * Complex.I := by push_cast; ring
-  rw [netPoint, this, Complex.norm_exp_ofReal_mul_I]
+private lemma norm_netPoint {n G : ℕ} (w : Fin n → Fin G) (i : Fin n) : ‖netPoint w i‖ = 1 :=
+  norm_exp_two_pi_mul_I_div G (w i)
 
 /-- The net of the `35m`-th roots of unity is fine enough for `m`-homogeneous polynomials: there is
 a point `w` of the net with `‖Q‖_∞ ≤ 2 Re Q(w)`, by Schwarz's lemma on a line through a maximum. -/

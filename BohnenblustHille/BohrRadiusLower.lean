@@ -88,12 +88,8 @@ private lemma sidonConst_le_mul_sqrt_choose_div {m n : ℕ} (hm : 1 ≤ m) (hn :
         rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
         congr 1; field_simp
   have he1 : (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) ≤ Real.exp 1 := by
-    have hp : (0 : ℝ) < (m - 1 : ℕ) := by exact_mod_cast (by omega : 0 < m - 1)
-    have e : (m : ℝ) - 1 = (m - 1 : ℕ) := by rw [Nat.cast_sub hm, Nat.cast_one]
-    rw [e]
-    calc _ ≤ Real.exp (1 / (m - 1 : ℕ)) ^ (m - 1) := by
-          gcongr; linarith [Real.add_one_le_exp (1 / ((m - 1 : ℕ) : ℝ))]
-      _ = _ := by rw [← Real.exp_natCast_mul]; congr 1; field_simp
+    have h := Real.one_add_inv_pow_le_exp (n := m - 1)
+    rwa [Nat.cast_sub hm, Nat.cast_one, ← one_div] at h
   calc _ ≤ _ := hc
     _ ≤ Real.exp 1 * √m * √2 ^ m * (√m * √(D / n)) := by
         have h5 : √2 ^ (m - 1) ≤ √2 ^ m := pow_le_pow_right₀ h2 (by omega)

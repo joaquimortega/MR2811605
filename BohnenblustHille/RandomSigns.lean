@@ -126,6 +126,13 @@ theorem exists_signs_sum_le {A W : Type*} [Fintype A] {s : Finset W}
   rw [h4] at h3
   exact le_of_mul_le_mul_left h3 (by positivity)
 
+/-- The roots of unity have modulus `1`. -/
+theorem norm_exp_two_pi_mul_I_div (G k : ℕ) :
+    ‖Complex.exp (2 * Real.pi * Complex.I * k / G)‖ = 1 := by
+  rw [show 2 * (Real.pi : ℂ) * Complex.I * k / G =
+    ((2 * Real.pi * k / G : ℝ) : ℂ) * Complex.I by push_cast; ring]
+  exact Complex.norm_exp_ofReal_mul_I _
+
 /-- A point of the unit circle is at distance at most `π / G` from a `G`-th root of unity. -/
 theorem exists_norm_sub_exp_le {G : ℕ} (hG : 0 < G) {z : ℂ} (hz : ‖z‖ = 1) :
     ∃ k : Fin G, ‖z - Complex.exp (2 * Real.pi * Complex.I * (k : ℕ) / G)‖ ≤ Real.pi / G := by

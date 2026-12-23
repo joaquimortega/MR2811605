@@ -9,6 +9,7 @@ public import BohnenblustHille.BohrCorrespondence
 public import BohnenblustHille.RandomSigns
 public import BohnenblustHille.SmoothNumbers
 public import BohnenblustHille.SidonUpper
+public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!
 # The Sidon constant of `{log n : n ≤ N}`: lower estimate, and Theorem 3
@@ -50,31 +51,6 @@ private theorem two_mul_sqrt_add_one_le {A y N : ℝ} (hA : 1 ≤ A) (hy : 1 ≤
   have h11 : 1 ≤ √(A * y * l) := Real.one_le_sqrt.2 h8
   linarith
 
-/-- The distance of two products of numbers of modulus `≤ 1` is at most the sum of the distances of
-the factors. -/
-private theorem norm_prod_sub_prod_le_sum {ι : Type*} (s : Finset ι) (f g : ι → ℂ)
-    (hf : ∀ i ∈ s, ‖f i‖ ≤ 1) (hg : ∀ i ∈ s, ‖g i‖ ≤ 1) :
-    ‖∏ i ∈ s, f i - ∏ i ∈ s, g i‖ ≤ ∑ i ∈ s, ‖f i - g i‖ := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s ha ih =>
-    rw [prod_cons, prod_cons, sum_cons]
-    have h1 := ih (fun i hi ↦ hf i (mem_cons_of_mem hi)) fun i hi ↦ hg i (mem_cons_of_mem hi)
-    have h2 : ‖∏ i ∈ s, f i‖ ≤ 1 := by
-      rw [norm_prod]
-      exact prod_le_one₀ (fun i _ ↦ norm_nonneg (f i)) fun i hi ↦ hf i (mem_cons_of_mem hi)
-    have h3 := hg a (mem_cons_self a s)
-    calc _ = ‖(f a - g a) * ∏ i ∈ s, f i + g a * (∏ i ∈ s, f i - ∏ i ∈ s, g i)‖ := by
-          congr 1
-          ring
-      _ ≤ ‖f a - g a‖ * ‖∏ i ∈ s, f i‖ + ‖g a‖ * ‖∏ i ∈ s, f i - ∏ i ∈ s, g i‖ := by
-          rw [← norm_mul, ← norm_mul]
-          exact norm_add_le _ _
-      _ ≤ _ := by
-          gcongr
-          · exact mul_le_of_le_one_right (norm_nonneg _) h2
-          · exact (mul_le_of_le_one_left (norm_nonneg _) h3).trans h1
-
 /-- For a `y`-smooth `n`, `n^{-it}` is the product of the powers of the `p^{-it}`, `p ≤ y`. -/
 private theorem natCast_cpow_eq_prod {n y : ℕ} (hn : n ≠ 0) (hny : ∀ p ∈ n.primeFactors, p ≤ y)
     (t : ℝ) :
@@ -98,7 +74,7 @@ private theorem sum_factorization_le {n : ℕ} (hn : n ≠ 0) (y : ℕ) :
     rw [sum_coe_sort (Nat.primesLE y) fun p ↦ n.factorization p,
       ArithmeticFunction.cardFactors_eq_sum_factorization, Finsupp.sum]
     exact sum_le_sum_of_ne_zero fun p _ hp ↦ Finsupp.mem_support_iff.2 hp
-  exact h.trans (Nat.lt_two_pow_self.le.trans (two_pow_cardFactors_le hn))
+  exact h.trans (Nat.lt_two_pow_self.le.trans (ArithmeticFunction.two_pow_cardFactors_le hn))
 
 /-- For finitely many vectors `χ_w ∈ ℂ^A` with entries of modulus at most `1`, there are signs
 `ε_a` with `|∑_a ε_a χ_w(a)| ≤ 2 √(#A log (4 #s))` for all `w ∈ s`. -/
@@ -143,13 +119,6 @@ private theorem exists_signs_norm_sum_le {A W : Type*} [Fintype A] {s : Finset W
   rw [Complex.sq_norm, Complex.normSq_apply, mul_pow, Real.sq_sqrt (by positivity)]
   nlinarith
 
-/-- A root of unity has modulus `1`. -/
-private theorem norm_exp_two_pi_mul_I_div (G k : ℕ) :
-    ‖Complex.exp (2 * Real.pi * Complex.I * k / G)‖ = 1 := by
-  rw [show 2 * (Real.pi : ℂ) * Complex.I * k / G =
-    ((2 * Real.pi * k / G : ℝ) : ℂ) * Complex.I by push_cast; ring]
-  exact Complex.norm_exp_ofReal_mul_I _
-
 /-- The `G`-th roots of unity are a net of the torus: every `t` has a choice `ω` of roots of unity
 such that `n^{-it}` is within `n π / G` of `∏_{p ≤ y} ω_p^{v_p(n)}` for every `y`-smooth `n`. -/
 private theorem exists_norm_natCast_cpow_sub_prod_le {G : ℕ} (hG : 0 < G) (y : ℕ) (t : ℝ) :
@@ -171,12 +140,12 @@ private theorem exists_norm_natCast_cpow_sub_prod_le {G : ℕ} (hG : 0 < G) (y :
   have hpow : ∀ p : Nat.primesLE y, ‖z p ^ n.factorization p - root (ω p) ^ n.factorization p‖ ≤
       n.factorization p * (Real.pi / G) := by
     intro p
-    have h := norm_prod_sub_prod_le_sum (range (n.factorization p)) (fun _ ↦ z p)
-      (fun _ ↦ root (ω p)) (fun _ _ ↦ (hz1 _).le) fun _ _ ↦ (hroot1 _).le
+    have h := TauCeti.norm_prod_sub_prod_le_sum_norm_sub (range (n.factorization p))
+      (a := fun _ ↦ z p) (b := fun _ ↦ root (ω p)) (fun _ _ ↦ (hz1 _).le) fun _ _ ↦ (hroot1 _).le
     simp only [prod_const, sum_const, card_range, nsmul_eq_mul] at h
     exact h.trans (by gcongr; exact hω p)
   rw [natCast_cpow_eq_prod hn0 hny]
-  refine (norm_prod_sub_prod_le_sum univ _ _
+  refine (TauCeti.norm_prod_sub_prod_le_sum_norm_sub univ
     (fun p _ ↦ by rw [norm_pow, hz1, one_pow])
     fun p _ ↦ by rw [norm_pow, hroot1, one_pow]).trans ?_
   refine (sum_le_sum fun p _ ↦ hpow p).trans ?_
