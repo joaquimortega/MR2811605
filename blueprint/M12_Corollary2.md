@@ -20,3 +20,8 @@
 - The first half is proved for `c ≥ 0` (`summable_of_nonneg_of_lt`) with a general criterion for dyadic blocks (`summable_of_summable_dyadic`), and `summable_of_lt` follows by monotonicity in `c`.
 - The function of the second half is constructed for general blocks of coefficients with disjoint supports (`exists_isHardyDirichlet_of_blocks`), and then applied to the polynomials of M10.
 - The increments of `L(4^k)` are controlled with `L(4^{k+1}) ≤ (1 + 1/k) L(4^k)` (`logScale_pow_succ_le`).
+
+Quality pass:
+- The lemmas on `L(b^k)` are in `LogScale.lean`.
+- Convergence of the partial sums for `Re s > 1` uses Mathlib's `LSeriesSummable_of_bounded_of_one_lt_re` (`exists_tendsto_dirichletPoly_of_norm_le`); the coefficients are bounded by `Σ_k e_k`.
+- The steps are `sum_dyadic_block_le` (first half); `clog_four_eq`, `dirichletPoly_four_pow_eq_sum_blocks`, `exists_blocks`, `le_sum_block` and `mul_logScale_four_pow_sub_le` (second half).

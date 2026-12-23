@@ -18,4 +18,9 @@ The paper refers to [12, Section 2.2], with Theorem 1 in place of [12, Lemme 2.4
 * The bound `D` of the estimate is `exp(ℓ - m log(w/2) + wS)`, with `ℓ = log N` and `S` the sum over the primes `≤ N`; it does not depend on `k`.
 * The term `m = 0` is bounded by the same quantity as the others, so the total is `(1+log₂N)^{w+1}` times one bound.
 * `η = ε²/12`, after reducing to `ε ≤ 1`. The only asymptotic input for the error terms is `log ℓ ≤ c ℓ^{2η}`; the errors are then `≤ (6+2C) ℓ^{1/2-η} u`.
-* `two_pow_cardFactors_le` and the lemmas on `logScale` (positivity, zero on `[1, e]`, monotonicity, lower bound `√(log x)`) are public in this file.
+* `two_pow_cardFactors_le` is public in this file. The lemmas on `logScale` are in `LogScale.lean`, together with those used by Corollary 2.
+
+Quality pass:
+* `sum_norm_le_of_supNorm_le` is split into `exists_isHomogeneous_of_primeFactors` (the polynomial) and `sum_norm_le_card_rpow_mul` (Hölder); `(1+1/(m-1))^{m-1} ≤ e` is `Real.one_add_inv_pow_le_exp`.
+* The projection in `sum_norm_rough_le` is `norm_sum_rough_mul_le_dirichletSup`, with the functions `blockDegree` (`v_p` and `Ω`) and `filter_blockDegree_eq_image`.
+* The estimate uses `card_rough_div_le_exp` (the bound `D`) and `sum_norm_block_le` (one block `k`, `m`).

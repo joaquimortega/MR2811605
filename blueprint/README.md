@@ -15,7 +15,7 @@ The statements are in the `.lean` files; the documents `Mx_*.md` give the proofs
 | M6 | `RandomSigns.lean`, `RandomPolynomials.lean` | (9) right, (10), remark after (8), optimality of the exponent in (3) | M0, M4, M5 |
 | M7 | `BohrCorrespondence.lean` | "following Bohr, we set z_j = p_j^{-s}" | M0, Tau Ceti `Fourier.Kronecker` |
 | M8 | `SmoothNumbers.lean` | counting for Theorem 3 | Tau Ceti `Chebyshev.Mertens.Basic` |
-| M9 | `SidonUpper.lean` | Theorem 3, upper estimate | M4 (general σ), M7, M8 |
+| M9 | `LogScale.lean`, `SidonUpper.lean` | Theorem 3, upper estimate | M4 (general σ), M7, M8 |
 | M10 | `SidonLower.lean` | Theorem 3, lower estimate; Theorem 3 | M6 (`RandomSigns`), M7, M8, M9 |
 | M11 | `PartialSums.lean` | Lemma 4 | Defs |
 | M12 | `Corollary2.lean` | Corollary 2 | M7, M10, M11 |

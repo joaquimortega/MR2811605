@@ -16,3 +16,8 @@ Library names: sum and integral are exchanged with `MeasureTheory.hasSum_integra
 ## Implementation notes
 - The Fourier transform of the kernel is computed for all frequencies at once (`integral_trapezoidKernel_mul_exp`): the transform of the trapezoid is computed directly and the inversion theorem gives the transform of the kernel; the two public lemmas are the values `1` and `0`.
 - The holomorphy of the convolution is `differentiableOn_integral_mul_vertical`; the identity far to the right is `dirichletPoly_eq_integral_of_summable`, and the identity theorem extends it to `Re s > 0`.
+
+Quality pass:
+- The L¹ bound is split into the three ranges (`integral_abs_trapezoidKernel_Ioc_zero_le`, `..._Ioc_le`, `..._Ioi_le`); the middle bound `|cos ax - cos bx| ≤ (b-a)x` is `Real.abs_cos_sub_cos_le`.
+- In `integral_exp_mul_trap` only the right slope is computed (`integral_exp_mul_trap_slope`); the left one is the right one for `-c`, the trapezoid being even.
+- `dirichletPoly_eq_sum_range` and `differentiable_dirichletPoly` are public (used in `Corollary2.lean`).

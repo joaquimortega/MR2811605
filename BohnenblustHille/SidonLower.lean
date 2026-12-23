@@ -15,7 +15,8 @@ public import BohnenblustHille.SidonUpper
 
 The lower estimate in Theorem 3 is due to R. de la Bretèche: random signs on the integers without
 large prime factors. The polynomials constructed here have their coefficients in `(N/4, N]`; this is
-used in the proof of Corollary 2.
+used in the proof of Corollary 2. The signs are chosen on a finite net of the torus of the
+variables `p^{-it}`, `p ≤ y`, made of roots of unity, and `y = ⌈exp (L/√2)⌉`, `L = logScale N`.
 -/
 
 open Finset Filter Topology
@@ -29,19 +30,8 @@ namespace BohnenblustHille
 private theorem two_mul_sqrt_add_one_le {A y N : ℝ} (hA : 1 ≤ A) (hy : 1 ≤ y) (hN : 3 ≤ N) :
     2 * √(A * (Real.log 4 + y * Real.log (4 * N ^ 2))) + 1 ≤ 6 * √(A * y * Real.log N) := by
   have h2 := Real.log_two_lt_d9
-  have h3 : (1.09 : ℝ) < Real.log 3 := by
-    rw [Real.lt_log_iff_exp_lt (by norm_num)]
-    have h : Real.exp 1.09 = Real.exp 1 * Real.exp 0.09 := by
-      rw [← Real.exp_add]
-      norm_num
-    have h5 : Real.exp 0.09 ≤ 1 / (1 - 0.09) :=
-      Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
-    have h6 := Real.exp_one_lt_d9
-    rw [h]
-    nlinarith [Real.exp_pos 0.09]
-  have h4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
+  have h3 : (1.09 : ℝ) < Real.log 3 := lt_trans (by norm_num) Real.log_three_gt_d9
+  have h4 := log_four_eq
   have hN' : 1.09 < Real.log N := h3.trans_le (Real.log_le_log (by norm_num) hN)
   have h7 : Real.log (4 * N ^ 2) = Real.log 4 + 2 * Real.log N := by
     rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow]
@@ -65,16 +55,15 @@ the factors. -/
 private theorem norm_prod_sub_prod_le_sum {ι : Type*} (s : Finset ι) (f g : ι → ℂ)
     (hf : ∀ i ∈ s, ‖f i‖ ≤ 1) (hg : ∀ i ∈ s, ‖g i‖ ≤ 1) :
     ‖∏ i ∈ s, f i - ∏ i ∈ s, g i‖ ≤ ∑ i ∈ s, ‖f i - g i‖ := by
-  classical
-  induction s using Finset.induction_on with
+  induction s using Finset.cons_induction with
   | empty => simp
-  | insert a s ha ih =>
-    rw [prod_insert ha, prod_insert ha, sum_insert ha]
-    have h1 := ih (fun i hi ↦ hf i (mem_insert_of_mem hi)) fun i hi ↦ hg i (mem_insert_of_mem hi)
+  | cons a s ha ih =>
+    rw [prod_cons, prod_cons, sum_cons]
+    have h1 := ih (fun i hi ↦ hf i (mem_cons_of_mem hi)) fun i hi ↦ hg i (mem_cons_of_mem hi)
     have h2 : ‖∏ i ∈ s, f i‖ ≤ 1 := by
       rw [norm_prod]
-      exact prod_le_one₀ (fun i _ ↦ norm_nonneg (f i)) fun i hi ↦ hf i (mem_insert_of_mem hi)
-    have h3 := hg a (mem_insert_self a s)
+      exact prod_le_one₀ (fun i _ ↦ norm_nonneg (f i)) fun i hi ↦ hf i (mem_cons_of_mem hi)
+    have h3 := hg a (mem_cons_self a s)
     calc _ = ‖(f a - g a) * ∏ i ∈ s, f i + g a * (∏ i ∈ s, f i - ∏ i ∈ s, g i)‖ := by
           congr 1
           ring
@@ -111,87 +100,65 @@ private theorem sum_factorization_le {n : ℕ} (hn : n ≠ 0) (y : ℕ) :
     exact sum_le_sum_of_ne_zero fun p _ hp ↦ Finsupp.mem_support_iff.2 hp
   exact h.trans (Nat.lt_two_pow_self.le.trans (two_pow_cardFactors_le hn))
 
-/-- Random signs on a set `A` of `y`-smooth integers `≤ N`: the norm is at most
-`6 √(#A y log N)`. -/
-theorem exists_signs_dirichletSup_le {N y : ℕ} (hN : 3 ≤ N) (hy : 1 ≤ y) {A : Finset ℕ}
-    (hA : A ⊆ Icc 1 N) (hAy : ∀ n ∈ A, ∀ p ∈ n.primeFactors, p ≤ y) :
-    ∃ a : ℕ → ℂ, (∀ n ∈ A, ‖a n‖ = 1) ∧ (∀ n ∉ A, a n = 0) ∧
-      dirichletSup a N ≤ 6 * √(#A * y * Real.log N) := by
-  classical
-  rcases A.eq_empty_or_nonempty with rfl | hAne
-  · exact ⟨0, by simp, by simp, by simp [dirichletSup, dirichletPoly]⟩
-  set J := Nat.primesLE y
-  set G := 4 * N ^ 2 with hG
-  have hG0 : 0 < G := by positivity
-  set root : Fin G → ℂ := fun k ↦ Complex.exp (2 * Real.pi * Complex.I * (k : ℕ) / G) with hroot
-  have hroot1 : ∀ k, ‖root k‖ = 1 := fun k ↦ by
-    rw [hroot]
-    dsimp only
-    rw [show 2 * (Real.pi : ℂ) * Complex.I * (k : ℕ) / G =
-      ((2 * Real.pi * (k : ℕ) / G : ℝ) : ℂ) * Complex.I by push_cast; ring]
-    exact Complex.norm_exp_ofReal_mul_I _
-  set χ : (J → Fin G) → ℕ → ℂ := fun ω n ↦ ∏ p : J, root (ω p) ^ n.factorization p with hχ
-  have hχ1 : ∀ ω n, ‖χ ω n‖ = 1 := fun ω n ↦ by
-    rw [hχ]
-    simp only [norm_prod, norm_pow, hroot1, one_pow, prod_const_one]
+/-- For finitely many vectors `χ_w ∈ ℂ^A` with entries of modulus at most `1`, there are signs
+`ε_a` with `|∑_a ε_a χ_w(a)| ≤ 2 √(#A log (4 #s))` for all `w ∈ s`. -/
+private theorem exists_signs_norm_sum_le {A W : Type*} [Fintype A] {s : Finset W} (χ : W → A → ℂ)
+    (hχ : ∀ w ∈ s, ∀ a, ‖χ w a‖ ≤ 1) :
+    ∃ ε : A → ℝ, (∀ a, ε a = 1 ∨ ε a = -1) ∧
+      ∀ w ∈ s, ‖∑ a, (ε a : ℂ) * χ w a‖ ≤
+        2 * √(Fintype.card A * Real.log (4 * s.card)) := by
   -- random signs for the real and imaginary parts, with both signs
-  set v : (J → Fin G) × Fin 4 → A → ℝ := fun w n ↦
-    ![(χ w.1 n).re, -(χ w.1 n).re, (χ w.1 n).im, -(χ w.1 n).im] w.2 with hv
-  have hV : ∀ w ∈ (univ : Finset ((J → Fin G) × Fin 4)), ∑ n, v w n ^ 2 ≤ (#A : ℝ) := by
-    intro w _
-    refine (sum_le_card_nsmul univ _ 1 fun n _ ↦ ?_).trans_eq (by simp)
-    have h1 := Complex.abs_re_le_norm (χ w.1 n)
-    have h2 := Complex.abs_im_le_norm (χ w.1 n)
-    rw [hχ1] at h1 h2
-    obtain ⟨ω, i⟩ := w
+  set v : W × Fin 4 → A → ℝ := fun w a ↦
+    ![(χ w.1 a).re, -(χ w.1 a).re, (χ w.1 a).im, -(χ w.1 a).im] w.2 with hv
+  have hV : ∀ w ∈ s ×ˢ (univ : Finset (Fin 4)), ∑ a, v w a ^ 2 ≤ (Fintype.card A : ℝ) := by
+    intro w hw
+    refine (sum_le_card_nsmul univ _ 1 fun a _ ↦ ?_).trans_eq (by simp)
+    have h := hχ w.1 (mem_product.1 hw).1 a
+    have h1 := (Complex.abs_re_le_norm (χ w.1 a)).trans h
+    have h2 := (Complex.abs_im_le_norm (χ w.1 a)).trans h
+    obtain ⟨w, i⟩ := w
     fin_cases i <;> simp [hv, sq_le_one_iff_abs_le_one, h1, h2]
   obtain ⟨ε, hε, hsum⟩ := exists_signs_sum_le v hV
-  set a : ℕ → ℂ := fun n ↦ if h : n ∈ A then (ε ⟨n, h⟩ : ℂ) else 0 with ha
-  have ha1 : ∀ n ∈ A, ‖a n‖ = 1 := fun n hn ↦ by
-    rcases hε ⟨n, hn⟩ with h | h <;> simp [ha, hn, h]
-  have ha0 : ∀ n ∉ A, a n = 0 := fun n hn ↦ dite_eq_right hn
-  refine ⟨a, ha1, ha0, ?_⟩
-  set X := (#A : ℝ) * (Real.log 4 + y * Real.log (4 * (N : ℝ) ^ 2)) with hX
-  have hA1 : (1 : ℝ) ≤ #A := by exact_mod_cast hAne.card_pos
-  have hN' : (3 : ℝ) ≤ N := by exact_mod_cast hN
-  have hlogG : 0 ≤ Real.log (4 * (N : ℝ) ^ 2) := Real.log_nonneg (by nlinarith)
-  set M := √(2 * (#A : ℝ) * Real.log #(univ : Finset ((J → Fin G) × Fin 4))) with hM
-  have hM2 : M ^ 2 ≤ 2 * X := by
-    have hcard : #(univ : Finset ((J → Fin G) × Fin 4)) = G ^ #J * 4 := by
-      simp
-    have hJy : #J ≤ y := by
-      refine (card_le_card (t := Ioc 0 y) fun p hp ↦ ?_).trans_eq (by simp)
-      obtain ⟨hpy, hpp⟩ := Nat.mem_primesLE.1 hp
-      exact mem_Ioc.2 ⟨hpp.pos, hpy⟩
-    have hlog : Real.log #(univ : Finset ((J → Fin G) × Fin 4)) ≤
-        Real.log 4 + y * Real.log (4 * (N : ℝ) ^ 2) := by
-      rw [hcard, Nat.cast_mul, Nat.cast_pow, Real.log_mul (by positivity) (by norm_num),
-        Real.log_pow, add_comm, hG]
-      push_cast
-      gcongr
-    rw [hM, Real.sq_sqrt (by positivity), hX, mul_assoc]
-    gcongr
-  have hmain : ∀ ω, ‖∑ n : A, (ε n : ℂ) * χ ω n‖ ≤ 2 * √X := by
-    intro ω
-    have h : ∀ i : Fin 4, ∑ n, ε n * v (ω, i) n ≤ M := fun i ↦ hsum _ (mem_univ _)
-    have hre : (∑ n : A, (ε n : ℂ) * χ ω n).re = ∑ n, ε n * (χ ω n).re := by
-      simp [Complex.re_sum]
-    have him : (∑ n : A, (ε n : ℂ) * χ ω n).im = ∑ n, ε n * (χ ω n).im := by
-      simp [Complex.im_sum]
-    have h0 := h 0
-    have h1 := h 1
-    have h2 := h 2
-    have h3 := h 3
-    simp only [hv, Matrix.cons_val, mul_neg, sum_neg_distrib] at h0 h1 h2 h3
-    have hr := sq_le_sq' (neg_le.1 h1) h0
-    have hi := sq_le_sq' (neg_le.1 h3) h2
-    rw [← hre] at hr
-    rw [← him] at hi
-    refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
-    rw [Complex.sq_norm, Complex.normSq_apply, mul_pow, Real.sq_sqrt (by positivity)]
-    nlinarith
-  refine ciSup_le fun t ↦ ?_
-  -- the net of roots of unity
+  refine ⟨ε, hε, fun w hw ↦ ?_⟩
+  have h : ∀ i : Fin 4, ∑ a, ε a * v (w, i) a ≤
+      √(2 * Fintype.card A * Real.log (4 * s.card)) := fun i ↦ by
+    refine (hsum _ (mem_product.2 ⟨hw, mem_univ i⟩)).trans_eq ?_
+    rw [card_product, card_univ, Fintype.card_fin, mul_comm s.card, Nat.cast_mul]
+    norm_num
+  have hlog : 0 ≤ Real.log (4 * s.card) := by exact_mod_cast Real.log_natCast_nonneg (4 * s.card)
+  have hre : (∑ a, (ε a : ℂ) * χ w a).re = ∑ a, ε a * (χ w a).re := by
+    simp [Complex.re_sum]
+  have him : (∑ a, (ε a : ℂ) * χ w a).im = ∑ a, ε a * (χ w a).im := by
+    simp [Complex.im_sum]
+  have h0 := h 0
+  have h1 := h 1
+  have h2 := h 2
+  have h3 := h 3
+  simp only [hv, Matrix.cons_val, mul_neg, sum_neg_distrib] at h0 h1 h2 h3
+  have hr := sq_le_sq' (neg_le.1 h1) h0
+  have hi := sq_le_sq' (neg_le.1 h3) h2
+  rw [← hre, Real.sq_sqrt (by positivity)] at hr
+  rw [← him, Real.sq_sqrt (by positivity)] at hi
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rw [Complex.sq_norm, Complex.normSq_apply, mul_pow, Real.sq_sqrt (by positivity)]
+  nlinarith
+
+/-- A root of unity has modulus `1`. -/
+private theorem norm_exp_two_pi_mul_I_div (G k : ℕ) :
+    ‖Complex.exp (2 * Real.pi * Complex.I * k / G)‖ = 1 := by
+  rw [show 2 * (Real.pi : ℂ) * Complex.I * k / G =
+    ((2 * Real.pi * k / G : ℝ) : ℂ) * Complex.I by push_cast; ring]
+  exact Complex.norm_exp_ofReal_mul_I _
+
+/-- The `G`-th roots of unity are a net of the torus: every `t` has a choice `ω` of roots of unity
+such that `n^{-it}` is within `n π / G` of `∏_{p ≤ y} ω_p^{v_p(n)}` for every `y`-smooth `n`. -/
+private theorem exists_norm_natCast_cpow_sub_prod_le {G : ℕ} (hG : 0 < G) (y : ℕ) (t : ℝ) :
+    ∃ ω : Nat.primesLE y → Fin G, ∀ n : ℕ, n ≠ 0 → (∀ p ∈ n.primeFactors, p ≤ y) →
+      ‖(n : ℂ) ^ (-((t : ℂ) * Complex.I)) - ∏ p : Nat.primesLE y,
+        Complex.exp (2 * Real.pi * Complex.I * (ω p : ℕ) / G) ^ n.factorization p‖ ≤
+        n * (Real.pi / G) := by
+  set root : Fin G → ℂ := fun k ↦ Complex.exp (2 * Real.pi * Complex.I * (k : ℕ) / G)
+  have hroot1 : ∀ k, ‖root k‖ = 1 := fun k ↦ norm_exp_two_pi_mul_I_div G k
   set z : ℕ → ℂ := fun p ↦ Complex.exp (Real.log p * -((t : ℂ) * Complex.I)) with hz
   have hz1 : ∀ p, ‖z p‖ = 1 := fun p ↦ by
     rw [hz]
@@ -199,45 +166,96 @@ theorem exists_signs_dirichletSup_le {N y : ℕ} (hN : 3 ≤ N) (hy : 1 ≤ y) {
     rw [show (Real.log p : ℂ) * -((t : ℂ) * Complex.I) =
       ((-(Real.log p * t) : ℝ) : ℂ) * Complex.I by push_cast; ring]
     exact Complex.norm_exp_ofReal_mul_I _
-  choose ω hω using fun p : J ↦ exists_norm_sub_exp_le hG0 (hz1 p)
-  have hpoly : dirichletPoly a N (t * Complex.I) =
-      ∑ n : A, (ε n : ℂ) * ∏ p : J, z p ^ (n : ℕ).factorization p := by
-    rw [dirichletPoly, ← sum_subset hA fun n _ hn ↦ by rw [ha0 n hn, zero_mul], ← sum_coe_sort A]
-    refine sum_congr rfl fun n _ ↦ ?_
-    have hn0 := Nat.one_le_iff_ne_zero.1 (mem_Icc.1 (hA n.property)).1
-    rw [natCast_cpow_eq_prod hn0 (hAy n n.property)]
-    simp only [ha, dite_eq_left n.property, Subtype.coe_eta, hz]
-    rfl
-  have herr : ∀ n : A, ‖(ε n : ℂ) * ∏ p : J, z p ^ (n : ℕ).factorization p -
-      (ε n : ℂ) * χ ω n‖ ≤ N * (Real.pi / G) := by
-    intro n
-    have hn := mem_Icc.1 (hA n.property)
-    have hn0 : (n : ℕ) ≠ 0 := Nat.one_le_iff_ne_zero.1 hn.1
-    have hεn : ‖(ε n : ℂ)‖ = 1 := by
-      rcases hε n with h | h <;> simp [h]
-    rw [← mul_sub, norm_mul, hεn, one_mul]
-    have hpow : ∀ p : J, ‖z p ^ (n : ℕ).factorization p - root (ω p) ^ (n : ℕ).factorization p‖ ≤
-        (n : ℕ).factorization p * (Real.pi / G) := by
-      intro p
-      have h := norm_prod_sub_prod_le_sum (range ((n : ℕ).factorization p)) (fun _ ↦ z p)
-        (fun _ ↦ root (ω p)) (fun _ _ ↦ (hz1 _).le) fun _ _ ↦ (hroot1 _).le
-      simp only [prod_const, sum_const, card_range, nsmul_eq_mul] at h
-      exact h.trans (by gcongr; exact hω p)
-    refine (norm_prod_sub_prod_le_sum univ _ _
-      (fun p _ ↦ by rw [norm_pow, hz1, one_pow])
-      fun p _ ↦ by rw [norm_pow, hroot1, one_pow]).trans ?_
-    refine (sum_le_sum fun p _ ↦ hpow p).trans ?_
-    rw [← sum_mul, ← Nat.cast_sum]
+  choose ω hω using fun p : Nat.primesLE y ↦ exists_norm_sub_exp_le hG (hz1 p)
+  refine ⟨ω, fun n hn0 hny ↦ ?_⟩
+  have hpow : ∀ p : Nat.primesLE y, ‖z p ^ n.factorization p - root (ω p) ^ n.factorization p‖ ≤
+      n.factorization p * (Real.pi / G) := by
+    intro p
+    have h := norm_prod_sub_prod_le_sum (range (n.factorization p)) (fun _ ↦ z p)
+      (fun _ ↦ root (ω p)) (fun _ _ ↦ (hz1 _).le) fun _ _ ↦ (hroot1 _).le
+    simp only [prod_const, sum_const, card_range, nsmul_eq_mul] at h
+    exact h.trans (by gcongr; exact hω p)
+  rw [natCast_cpow_eq_prod hn0 hny]
+  refine (norm_prod_sub_prod_le_sum univ _ _
+    (fun p _ ↦ by rw [norm_pow, hz1, one_pow])
+    fun p _ ↦ by rw [norm_pow, hroot1, one_pow]).trans ?_
+  refine (sum_le_sum fun p _ ↦ hpow p).trans ?_
+  rw [← sum_mul, ← Nat.cast_sum]
+  gcongr
+  exact sum_factorization_le hn0 y
+
+/-- The logarithm of the number of vectors of the net, with the four vectors (real and imaginary
+parts with both signs) for each of them. -/
+private theorem log_four_mul_card_net_le {N y : ℕ} (hN : 1 ≤ N) :
+    Real.log (4 * #(univ : Finset (Nat.primesLE y → Fin (4 * N ^ 2)))) ≤
+      Real.log 4 + y * Real.log (4 * (N : ℝ) ^ 2) := by
+  have hJy : #(Nat.primesLE y) ≤ y := by
+    refine (card_le_card (t := Ioc 0 y) fun p hp ↦ ?_).trans_eq (by simp)
+    obtain ⟨hpy, hpp⟩ := Nat.mem_primesLE.1 hp
+    exact mem_Ioc.2 ⟨hpp.pos, hpy⟩
+  have hlogG : 0 ≤ Real.log (4 * (N : ℝ) ^ 2) := by
+    have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
+    exact Real.log_nonneg (by nlinarith)
+  rw [card_univ, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin, Nat.cast_pow,
+    Real.log_mul (by norm_num) (by positivity), Real.log_pow]
+  push_cast
+  gcongr
+
+/-- Random signs on a set `A` of `y`-smooth integers `≤ N`: the norm is at most
+`6 √(#A y log N)`. -/
+theorem exists_signs_dirichletSup_le {N y : ℕ} (hN : 3 ≤ N) (hy : 1 ≤ y) {A : Finset ℕ}
+    (hA : A ⊆ Icc 1 N) (hAy : ∀ n ∈ A, ∀ p ∈ n.primeFactors, p ≤ y) :
+    ∃ a : ℕ → ℂ, (∀ n ∈ A, ‖a n‖ = 1) ∧ (∀ n ∉ A, a n = 0) ∧
+      dirichletSup a N ≤ 6 * √(#A * y * Real.log N) := by
+  rcases A.eq_empty_or_nonempty with rfl | hAne
+  · exact ⟨0, by simp, by simp, by simp [dirichletSup, dirichletPoly]⟩
+  set G := 4 * N ^ 2 with hG
+  have hG0 : 0 < G := by positivity
+  set χ : (Nat.primesLE y → Fin G) → ℕ → ℂ := fun ω n ↦ ∏ p : Nat.primesLE y,
+    Complex.exp (2 * Real.pi * Complex.I * (ω p : ℕ) / G) ^ n.factorization p with hχ
+  have hχ1 : ∀ ω n, ‖χ ω n‖ = 1 := fun ω n ↦ by
+    rw [hχ]
+    dsimp only
+    rw [norm_prod]
+    refine prod_eq_one fun p _ ↦ ?_
+    rw [norm_pow, norm_exp_two_pi_mul_I_div, one_pow]
+  obtain ⟨ε, hε, hsum⟩ := exists_signs_norm_sum_le (s := univ) (fun ω (n : A) ↦ χ ω n)
+    fun ω _ n ↦ (hχ1 ω n).le
+  set a : ℕ → ℂ := fun n ↦ if h : n ∈ A then (ε ⟨n, h⟩ : ℂ) else 0 with ha
+  have ha1 : ∀ n ∈ A, ‖a n‖ = 1 := fun n hn ↦ by
+    rcases hε ⟨n, hn⟩ with h | h <;> simp [ha, hn, h]
+  have ha0 : ∀ n ∉ A, a n = 0 := fun n hn ↦ dite_eq_right hn
+  refine ⟨a, ha1, ha0, ciSup_le fun t ↦ ?_⟩
+  set X := (#A : ℝ) * (Real.log 4 + y * Real.log (4 * (N : ℝ) ^ 2)) with hX
+  have hA1 : (1 : ℝ) ≤ #A := by exact_mod_cast hAne.card_pos
+  have hmain : ∀ ω, ‖∑ n : A, (ε n : ℂ) * χ ω n‖ ≤ 2 * √X := fun ω ↦ by
+    refine (hsum ω (mem_univ _)).trans ?_
+    rw [hX, Fintype.card_coe]
     gcongr
-    exact (sum_factorization_le hn0 y).trans hn.2
-  have hdiff : ‖∑ n : A, (ε n : ℂ) * ∏ p : J, z p ^ (n : ℕ).factorization p -
+    exact log_four_mul_card_net_le (by omega)
+  obtain ⟨ω, hω⟩ := exists_norm_natCast_cpow_sub_prod_le hG0 y t
+  have hpoly : dirichletPoly a N (t * Complex.I) =
+      ∑ n : A, (ε n : ℂ) * ((n : ℕ) : ℂ) ^ (-((t : ℂ) * Complex.I)) := by
+    rw [dirichletPoly, ← sum_subset hA fun n _ hn ↦ by rw [ha0 n hn, zero_mul], ← sum_coe_sort A]
+    exact sum_congr rfl fun n _ ↦ by simp only [ha, dite_eq_left n.property, Subtype.coe_eta]
+  have hdiff : ‖∑ n : A, (ε n : ℂ) * ((n : ℕ) : ℂ) ^ (-((t : ℂ) * Complex.I)) -
       ∑ n : A, (ε n : ℂ) * χ ω n‖ ≤ 1 := by
+    have herr : ∀ n : A, ‖(ε n : ℂ) * ((n : ℕ) : ℂ) ^ (-((t : ℂ) * Complex.I)) -
+        (ε n : ℂ) * χ ω n‖ ≤ N * (Real.pi / G) := by
+      intro n
+      have hn := mem_Icc.1 (hA n.property)
+      have hεn : ‖(ε n : ℂ)‖ = 1 := by
+        rcases hε n with h | h <;> simp [h]
+      rw [← mul_sub, norm_mul, hεn, one_mul]
+      refine (hω n (Nat.one_le_iff_ne_zero.1 hn.1) (hAy n n.property)).trans ?_
+      gcongr
+      exact hn.2
     rw [← sum_sub_distrib]
     refine (norm_sum_le _ _).trans ((sum_le_sum fun n _ ↦ herr n).trans ?_)
     have hAN : #A ≤ N := (card_le_card hA).trans_eq (by simp)
     rw [sum_const, card_univ, Fintype.card_coe, nsmul_eq_mul]
     refine (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hAN) (by positivity)).trans ?_
-    have hN0 : (N : ℝ) ≠ 0 := by positivity
+    have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
     rw [show (N : ℝ) * (N * (Real.pi / G)) = Real.pi / 4 by
       rw [hG]
       push_cast
@@ -246,7 +264,7 @@ theorem exists_signs_dirichletSup_le {N y : ℕ} (hN : 3 ≤ N) (hy : 1 ≤ y) {
   rw [hpoly]
   refine (norm_le_norm_add_norm_sub' _ (∑ n : A, (ε n : ℂ) * χ ω n)).trans ?_
   refine (add_le_add (hmain ω) hdiff).trans ?_
-  exact two_mul_sqrt_add_one_le hA1 (by exact_mod_cast hy) hN'
+  exact two_mul_sqrt_add_one_le hA1 (by exact_mod_cast hy) (by exact_mod_cast hN)
 
 /-- The least `j` with `N ≤ y z^j`, where `z = y^{1-δ}`, is at most `log N / log z`. -/
 private theorem exists_le_mul_pow {y N δ : ℝ} (hy : 1 < y) (hN : 1 ≤ N)
@@ -259,7 +277,6 @@ private theorem exists_le_mul_pow {y N δ : ℝ} (hy : 1 < y) (hN : 1 ≤ N)
   have hex : ∃ j : ℕ, N ≤ y * (y ^ (1 - δ)) ^ j := by
     obtain ⟨j, hj⟩ := pow_unbounded_of_one_lt N hz
     exact ⟨j, hj.le.trans (le_mul_of_one_le_left (by positivity) hy.le)⟩
-  classical
   refine ⟨Nat.find hex, Nat.find_spec hex, (le_div_iff₀ hd).2 ?_⟩
   rcases h : Nat.find hex with _ | i
   · simpa using Real.log_nonneg hN
@@ -273,7 +290,7 @@ private theorem exists_le_mul_pow {y N δ : ℝ} (hy : 1 < y) (hN : 1 ≤ N)
 `ρ = δ/(2K)`, then `j log (2K/δ) ≤ (1 + 2δ) L/√2 + 2√2 c L/u`. Here `L² = ℓ u`, `u = log ℓ`,
 `L/√2 ≤ t ≤ ℓ` and `c = log (2√2/(δ(1-δ)))`. -/
 private theorem mul_log_div_le {ℓ u L t δ j : ℝ} (hL : L ^ 2 = ℓ * u) (hL0 : 0 < L)
-    (hℓ : 0 < ℓ) (hu : u = Real.log ℓ) (hu1 : 1 ≤ u) (ht : L / √2 ≤ t) (htℓ : t ≤ ℓ)
+    (hℓ : 0 < ℓ) (hu : u = Real.log ℓ) (hu1 : 1 ≤ u) (ht : L / √2 ≤ t)
     (hδ : 0 < δ) (hδ2 : δ ≤ 1 / 2) (hj0 : 0 ≤ j) (hj : j ≤ ℓ / ((1 - δ) * t)) :
     j * Real.log (2 * (ℓ / ((1 - δ) * t)) / δ) ≤
       (1 + 2 * δ) * (L / √2) + 2 * √2 * Real.log (2 * √2 / (δ * (1 - δ))) * (L / u) := by
@@ -334,9 +351,7 @@ private theorem lower_exponent_le {ℓ u L t a ε δ c : ℝ} (hL0 : 0 < L) (hu 
     (ht : t ≤ Real.log 2 + L / √2)
     (ha : ℓ - Real.log 4 - ((1 + 2 * δ) * (L / √2) + 2 * √2 * c * (L / u)) ≤ a) :
     ℓ / 2 + -(1 / √2 + ε) * L ≤ a / 2 - (Real.log 6 + (t + u) / 2) := by
-  have h4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
+  have h4 := log_four_eq
   have h2 := Real.log_two_lt_d9
   have h6 : Real.log 6 ≤ 1.8 := by
     have h3 : Real.log 6 = Real.log 2 + Real.log 3 := by
@@ -363,57 +378,33 @@ private theorem eventually_lower_facts {c : ℝ} (hc : 0 < c) (T : ℝ) :
   rw [id, Real.norm_of_nonneg (show 0 ≤ ℓ by linarith)] at h2
   exact ⟨h1, (Real.le_norm_self _).trans h2, h3⟩
 
-/-- **The polynomials of R. de la Bretèche.** For every `ε > 0` and `N` large there is a Dirichlet
-polynomial `Q` with coefficients in `(N/4, N]`, `‖Q‖_∞ ≤ 1` and
-`∑ |a_n| ≥ √N exp(-(1/√2 + ε) √(log N log log N))`. -/
-theorem eventually_exists_dirichletSup_le_one {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ N : ℕ in atTop, ∃ a : ℕ → ℂ, (∀ n, a n ≠ 0 → N < 4 * n ∧ n ≤ N) ∧
-      dirichletSup a N ≤ 1 ∧
-      √N * Real.exp (-(1 / √2 + ε) * logScale N) ≤ ∑ n ∈ Icc 1 N, ‖a n‖ := by
-  classical
-  -- `δ` is the width `y^{1-δ} < p ≤ y` of the primes used to count the smooth integers
-  set δ := min (1 / 2) (ε / 4)
-  have hδ : 0 < δ := lt_min (by norm_num) (by positivity)
-  have hδ2 : δ ≤ 1 / 2 := min_le_left _ _
-  set c := Real.log (2 * √2 / (δ * (1 - δ)))
+/-- The facts on `ℓ = log N`, `u = log ℓ` and `L = √(ℓ u)` that hold for `N` large in the lower
+estimate. -/
+private theorem eventually_lower_scale {ε : ℝ} (hε : 0 < ε) (c : ℝ) :
+    ∀ᶠ N : ℕ in atTop, 2 ≤ Real.log N ∧ 1 ≤ Real.log (Real.log N) ∧
+      4 * √2 * c ≤ ε * Real.log (Real.log N) ∧ 12 ≤ ε * logScale N ∧
+      2 * Real.log (Real.log N) ≤ ε * logScale N ∧ logScale N ≤ Real.log N / 2 := by
   set T := max 1 (max (4 * √2 * c / ε) (12 / ε))
-  set y : ℕ → ℕ := fun N ↦ ⌈Real.exp (logScale N / √2)⌉₊
   have hlim : Tendsto (fun N : ℕ ↦ Real.log N) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hfacts := hlim.eventually (eventually_lower_facts
-    (c := min (1 / 4) (ε ^ 2 / 4)) (lt_min (by norm_num) (by positivity)) T)
-  -- `u ≤ L`, so that `L` and `y` tend to infinity
-  have huL : ∀ᶠ N : ℕ in atTop, Real.log (Real.log N) ≤ logScale N := by
-    filter_upwards [hfacts] with N hN
-    obtain ⟨hT, -, hℓ⟩ := hN
-    have h1 : 1 ≤ Real.log (Real.log N) := (le_max_left _ _).trans hT
-    have h2 : Real.log (Real.log N) ≤ Real.log N := Real.log_le_self (by linarith)
-    exact Real.le_sqrt_of_sq_le (by rw [sq]; gcongr)
-  have hy : Tendsto (fun N ↦ (y N : ℝ)) atTop atTop := by
-    have h : Tendsto (fun N : ℕ ↦ Real.log (Real.log N) / √2) atTop atTop :=
-      (Real.tendsto_log_atTop.comp hlim).atTop_div_const (by positivity)
-    refine tendsto_atTop_mono' atTop ?_ h
-    filter_upwards [huL] with N hN
-    refine le_trans ?_ (Nat.le_ceil _)
-    refine le_trans ?_ (Real.add_one_le_exp _)
-    have : Real.log (Real.log N) / √2 ≤ logScale N / √2 := by gcongr
-    linarith
-  filter_upwards [hfacts, huL, eventually_ge_atTop 3,
-    hy.eventually (eventually_le_sum_primes_one_div hδ (by linarith))] with N hN huL hN3 hsum
+  filter_upwards [hlim.eventually (eventually_lower_facts
+    (c := min (1 / 4) (ε ^ 2 / 4)) (lt_min (by norm_num) (by positivity)) T)] with N hN
   obtain ⟨hT, hcℓ, hℓ2⟩ := hN
   set ℓ := Real.log N with hℓ
   set u := Real.log ℓ with hu
   set L := logScale N
   have hu1 : 1 ≤ u := (le_max_left _ _).trans hT
+  have hℓ0 : 0 < ℓ := by linarith
+  have hL2 : L ^ 2 = ℓ * u := Real.sq_sqrt (mul_nonneg hℓ0.le (by linarith))
+  have huℓ : u ≤ ℓ := Real.log_le_self hℓ0.le
+  have huL : u ≤ L := Real.le_sqrt_of_sq_le (by rw [sq, ← hℓ, ← hu]; gcongr)
+  have hL0 : 0 ≤ L := logScale_nonneg _
   have hcT : 4 * √2 * c ≤ ε * u := by
     have := (le_max_left _ _).trans ((le_max_right _ _).trans hT)
     rwa [div_le_iff₀' hε] at this
   have h12u : 12 ≤ ε * u := by
     have := (le_max_right _ _).trans ((le_max_right _ _).trans hT)
     rwa [div_le_iff₀' hε] at this
-  have hℓ0 : 0 < ℓ := by linarith
-  have hL2 : L ^ 2 = ℓ * u := Real.sq_sqrt (mul_nonneg hℓ0.le (by linarith))
-  have hL0 : 0 < L := by linarith
   have h2uL : 2 * u ≤ ε * L := by
     refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
     have h := mul_le_mul_of_nonneg_left (hcℓ.trans (mul_le_mul_of_nonneg_right
@@ -426,30 +417,44 @@ theorem eventually_exists_dirichletSup_le_one {ε : ℝ} (hε : 0 < ε) :
       (min_le_left _ _) hℓ0.le)) hℓ0.le
     rw [hL2]
     linarith
-  -- the primes are at most `y = ⌈exp (L/√2)⌉`
-  set Y := y N
+  exact ⟨hℓ2, hu1, hcT, h12u.trans (mul_le_mul_of_nonneg_left huL hε.le), h2uL, hLℓ⟩
+
+/-- The bounds for `log y` when `y = ⌈exp (L/√2)⌉`. -/
+private theorem log_ceil_exp_div_sqrt_two {L : ℝ} (hL : 0 < L) :
+    1 < (⌈Real.exp (L / √2)⌉₊ : ℝ) ∧ L / √2 ≤ Real.log ⌈Real.exp (L / √2)⌉₊ ∧
+      Real.log ⌈Real.exp (L / √2)⌉₊ ≤ Real.log 2 + L / √2 := by
   have hexp : 1 < Real.exp (L / √2) := Real.one_lt_exp_iff.2 (by positivity)
+  set Y := ⌈Real.exp (L / √2)⌉₊
   have hYexp : Real.exp (L / √2) ≤ Y := Nat.le_ceil _
   have hY1 : (1 : ℝ) < Y := hexp.trans_le hYexp
   have hY0 : (0 : ℝ) < Y := by linarith
-  have htlow : L / √2 ≤ Real.log Y := (Real.le_log_iff_exp_le hY0).2 hYexp
-  have htup : Real.log Y ≤ Real.log 2 + L / √2 := by
-    have h : (Y : ℝ) ≤ 2 * Real.exp (L / √2) := by
-      have : (Y : ℝ) < Real.exp (L / √2) + 1 := Nat.ceil_lt_add_one (Real.exp_nonneg _)
-      linarith
-    refine (Real.log_le_log hY0 h).trans_eq ?_
-    rw [Real.log_mul two_ne_zero (Real.exp_ne_zero _), Real.log_exp]
-  have htℓ : Real.log Y ≤ ℓ := by
-    have h1 : L / √2 ≤ L := div_le_self hL0.le (Real.one_le_sqrt.2 one_le_two)
-    have := Real.log_two_lt_d9
+  refine ⟨hY1, (Real.le_log_iff_exp_le hY0).2 hYexp, ?_⟩
+  have h : (Y : ℝ) ≤ 2 * Real.exp (L / √2) := by
+    have : (Y : ℝ) < Real.exp (L / √2) + 1 := Nat.ceil_lt_add_one (Real.exp_nonneg _)
     linarith
-  -- the number of `y`-smooth integers
-  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast show 1 ≤ N by omega
+  refine (Real.log_le_log hY0 h).trans_eq ?_
+  rw [Real.log_mul two_ne_zero (Real.exp_ne_zero _), Real.log_exp]
+
+/-- The logarithm of the number of `y`-smooth integers in `(N/4, N]`, when
+`δ/2 ≤ ∑_{y^{1-δ} < p ≤ y} 1/p` and `L/√2 ≤ log y ≤ ℓ`. -/
+private theorem le_log_card_smoothWindow {N Y : ℕ} {δ u L : ℝ} (hN : 1 ≤ N) (hY : 1 < (Y : ℝ))
+    (hδ : 0 < δ) (hδ2 : δ ≤ 1 / 2)
+    (hsum : δ / 2 ≤ ∑ p ∈ Nat.primesLE ⌊(Y : ℝ)⌋₊ with ((Y : ℝ) ^ (1 - δ) < ((p : ℕ) : ℝ)),
+      1 / (p : ℝ))
+    (hℓ : 0 < Real.log N) (hu : u = Real.log (Real.log N)) (hu1 : 1 ≤ u)
+    (hL : L ^ 2 = Real.log N * u) (hL0 : 0 < L) (htlow : L / √2 ≤ Real.log Y)
+    (htℓ : Real.log Y ≤ Real.log N) :
+    (0 : ℝ) < #(smoothWindow N Y) ∧
+      Real.log N - Real.log 4 - ((1 + 2 * δ) * (L / √2) +
+        2 * √2 * Real.log (2 * √2 / (δ * (1 - δ))) * (L / u)) ≤
+        Real.log #(smoothWindow N Y) := by
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have hN0 : (0 : ℝ) < N := by linarith
-  obtain ⟨j, hj, hjle⟩ := exists_le_mul_pow hY1 hN1 hδ (show δ < 1 by linarith)
-  have ht0 : 0 < Real.log Y := Real.log_pos hY1
+  have hY0 : (0 : ℝ) < Y := by linarith
+  obtain ⟨j, hj, hjle⟩ := exists_le_mul_pow hY hN1 hδ (show δ < 1 by linarith)
+  have ht0 : 0 < Real.log Y := Real.log_pos hY
   have h1δ : 0 < 1 - δ := by linarith
-  set K := ℓ / ((1 - δ) * Real.log Y) with hK
+  set K := Real.log N / ((1 - δ) * Real.log Y) with hK
   have hK0 : 0 < K := by positivity
   have hK1 : 1 ≤ K := by
     refine (one_le_div (by positivity)).2 (le_trans ?_ htℓ)
@@ -459,13 +464,103 @@ theorem eventually_exists_dirichletSup_le_one {ε : ℝ} (hε : 0 < ε) :
   have hρ1 : ρ ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
   have hcard : (N : ℝ) / 4 * ρ ^ j ≤ (smoothWindow N Y).card := by
     refine le_card_smoothWindow (z := (Y : ℝ) ^ (1 - δ)) (X := N) (K := K)
-      (Real.one_lt_rpow hY1 h1δ) hρ0.le hρ1 hK0 ?_ ?_ j hN1 le_rfl hj
+      (Real.one_lt_rpow hY h1δ) hρ0.le hρ1 hK0 ?_ ?_ j hN1 le_rfl hj
     · refine le_of_eq ?_
       rw [Real.log_rpow hY0, hK, div_mul_cancel₀ _ (by positivity)]
     · have h : ρ * K = δ / 2 := by
         rw [hρ]
         field_simp
       exact h.le.trans hsum
+  refine ⟨lt_of_lt_of_le (by positivity) hcard, ?_⟩
+  have h := Real.log_le_log (by positivity) hcard
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_div hN0.ne' four_ne_zero,
+    Real.log_pow] at h
+  have hρlog : Real.log ρ = -Real.log (2 * K / δ) := by
+    rw [← Real.log_inv, inv_div]
+  have := mul_log_div_le (j := j) hL hL0 hℓ hu hu1 htlow hδ hδ2 (Nat.cast_nonneg _) hjle
+  rw [hρlog] at h
+  linarith
+
+/-- Dividing a Dirichlet polynomial with unimodular coefficients on `A` by a bound `M` of its
+norm. -/
+private theorem exists_dirichletSup_le_one_of_unimodular {N : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N)
+    {a : ℕ → ℂ} (ha1 : ∀ n ∈ A, ‖a n‖ = 1) (ha0 : ∀ n ∉ A, a n = 0) {M : ℝ} (hM : 0 < M)
+    (hsup : dirichletSup a N ≤ M) :
+    ∃ b : ℕ → ℂ, (∀ n, b n ≠ 0 → n ∈ A) ∧ dirichletSup b N ≤ 1 ∧
+      ∑ n ∈ Icc 1 N, ‖b n‖ = #A / M := by
+  have hnorm : ∀ n, ‖(M : ℂ)⁻¹ * a n‖ = M⁻¹ * ‖a n‖ := fun n ↦ by
+    rw [norm_mul, norm_inv, Complex.norm_of_nonneg hM.le]
+  refine ⟨fun n ↦ (M : ℂ)⁻¹ * a n, fun n hn ↦ ?_, ciSup_le fun t ↦ ?_, ?_⟩
+  · by_contra h
+    exact hn (by simp only [ha0 n h, mul_zero])
+  · have h : dirichletPoly (fun n ↦ (M : ℂ)⁻¹ * a n) N (t * Complex.I) =
+        (M : ℂ)⁻¹ * dirichletPoly a N (t * Complex.I) := by
+      rw [dirichletPoly, dirichletPoly, mul_sum]
+      exact sum_congr rfl fun n _ ↦ mul_assoc _ _ _
+    rw [h, norm_mul, norm_inv, Complex.norm_of_nonneg hM.le, inv_mul_le_one₀ hM]
+    exact (norm_dirichletPoly_le_dirichletSup a N t).trans hsup
+  · rw [← sum_subset hA fun n _ hn ↦ by simp only [ha0 n hn, mul_zero, norm_zero],
+      sum_congr rfl fun n hn ↦ by rw [hnorm, ha1 n hn, mul_one], sum_const, nsmul_eq_mul,
+      div_eq_mul_inv]
+
+/-- The quotient `#A / (6 √(#A y ℓ))` of the normalised polynomial is at least
+`√N exp(-(1/√2 + ε) L)`, given the lower bound for `log #A`. -/
+private theorem sqrt_mul_exp_le_card_div {N Y : ℕ} {a u L ε δ c : ℝ} (hN : 0 < N)
+    (hY : 0 < (Y : ℝ)) (ha : 0 < a) (hℓ : 0 < Real.log N) (hu : u = Real.log (Real.log N))
+    (hu0 : 0 < u) (hL0 : 0 < L) (hδ : δ ≤ ε / 4) (hc : 4 * √2 * c ≤ ε * u) (huL : 2 * u ≤ ε * L)
+    (hL : 12 ≤ ε * L) (ht : Real.log Y ≤ Real.log 2 + L / √2)
+    (hlog : Real.log N - Real.log 4 - ((1 + 2 * δ) * (L / √2) + 2 * √2 * c * (L / u)) ≤
+      Real.log a) :
+    √N * Real.exp (-(1 / √2 + ε) * L) ≤ a / (6 * √(a * Y * Real.log N)) := by
+  have hsqrtN : √(N : ℝ) = Real.exp (Real.log N / 2) :=
+    sqrt_eq_exp_log_div_two (Nat.cast_pos.2 hN)
+  have hquot : a / (6 * √(a * Y * Real.log N)) =
+      Real.exp (Real.log a / 2 - (Real.log 6 + (Real.log Y + u) / 2)) := by
+    have h1 : √a = Real.exp (Real.log a / 2) := by
+      rw [Real.exp_half, Real.exp_log ha]
+    have h2 : √((Y : ℝ) * Real.log N) = Real.exp ((Real.log Y + u) / 2) := by
+      rw [Real.exp_half, Real.exp_add, Real.exp_log hY, hu, Real.exp_log hℓ]
+    rw [Real.exp_sub, Real.exp_add, Real.exp_log (by norm_num : (0 : ℝ) < 6), ← h1, ← h2,
+      mul_assoc a, Real.sqrt_mul ha.le, div_eq_div_iff (by positivity) (by positivity)]
+    linear_combination -6 * √((Y : ℝ) * Real.log N) * Real.mul_self_sqrt ha.le
+  rw [hsqrtN, hquot, ← Real.exp_add, Real.exp_le_exp]
+  exact lower_exponent_le hL0 hu0 hδ hc huL hL ht hlog
+
+/-- **The polynomials of R. de la Bretèche.** For every `ε > 0` and `N` large there is a Dirichlet
+polynomial `Q` with coefficients in `(N/4, N]`, `‖Q‖_∞ ≤ 1` and
+`∑ |a_n| ≥ √N exp(-(1/√2 + ε) √(log N log log N))`. -/
+theorem eventually_exists_dirichletSup_le_one {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ N : ℕ in atTop, ∃ a : ℕ → ℂ, (∀ n, a n ≠ 0 → N < 4 * n ∧ n ≤ N) ∧
+      dirichletSup a N ≤ 1 ∧
+      √N * Real.exp (-(1 / √2 + ε) * logScale N) ≤ ∑ n ∈ Icc 1 N, ‖a n‖ := by
+  -- `δ` is the width `y^{1-δ} < p ≤ y` of the primes used to count the smooth integers
+  set δ := min (1 / 2) (ε / 4)
+  have hδ : 0 < δ := lt_min (by norm_num) (by positivity)
+  have hδ2 : δ ≤ 1 / 2 := min_le_left _ _
+  -- the primes are at most `y = ⌈exp (L/√2)⌉`, which tends to infinity
+  have hy : Tendsto (fun N : ℕ ↦ (⌈Real.exp (logScale N / √2)⌉₊ : ℝ)) atTop atTop :=
+    tendsto_atTop_mono (fun N ↦ Nat.le_ceil _) (Real.tendsto_exp_atTop.comp
+      ((tendsto_logScale_atTop.comp tendsto_natCast_atTop_atTop).atTop_div_const (by positivity)))
+  filter_upwards [eventually_lower_scale hε (Real.log (2 * √2 / (δ * (1 - δ)))),
+    eventually_ge_atTop 3, hy.eventually (eventually_le_sum_primes_one_div hδ (by linarith))]
+    with N hN hN3 hsum
+  obtain ⟨hℓ2, hu1, hcT, h12L, h2uL, hLℓ⟩ := hN
+  set ℓ := Real.log N
+  set u := Real.log ℓ with hu
+  set L := logScale N
+  have hℓ0 : 0 < ℓ := by linarith
+  have hL2 : L ^ 2 = ℓ * u := Real.sq_sqrt (mul_nonneg hℓ0.le (by linarith))
+  have hL0 : 0 < L := pos_of_mul_pos_right (by linarith : 0 < ε * L) hε.le
+  set Y := ⌈Real.exp (L / √2)⌉₊
+  obtain ⟨hY1, htlow, htup⟩ : 1 < (Y : ℝ) ∧ L / √2 ≤ Real.log Y ∧
+      Real.log Y ≤ Real.log 2 + L / √2 := log_ceil_exp_div_sqrt_two hL0
+  have htℓ : Real.log Y ≤ ℓ := by
+    have h1 : L / √2 ≤ L := div_le_self hL0.le (Real.one_le_sqrt.2 one_le_two)
+    have := Real.log_two_lt_d9
+    linarith
+  -- the number of `y`-smooth integers
+  obtain ⟨hA0, hlogA⟩ := le_log_card_smoothWindow (N := N) (Y := Y) (by omega) hY1 hδ hδ2 hsum
+    hℓ0 hu hu1 hL2 hL0 htlow htℓ
   set A := smoothWindow (N : ℝ) (Y : ℝ)
   have hmem : ∀ n ∈ A, n ∈ Icc 1 N ∧ N < 4 * n ∧ ∀ p ∈ n.primeFactors, p ≤ Y := by
     intro n hn
@@ -473,53 +568,16 @@ theorem eventually_exists_dirichletSup_le_one {ε : ℝ} (hε : 0 < ε) :
     refine ⟨by rwa [Nat.floor_natCast] at h1, ?_, fun p hp ↦ by exact_mod_cast h3 p hp⟩
     rw [div_lt_iff₀' four_pos] at h2
     exact_mod_cast h2
-  have hA0 : (0 : ℝ) < #A := lt_of_lt_of_le (by positivity) hcard
-  have hlogA : ℓ - Real.log 4 - ((1 + 2 * δ) * (L / √2) + 2 * √2 * c * (L / u)) ≤
-      Real.log #A := by
-    have h := Real.log_le_log (by positivity) hcard
-    rw [Real.log_mul (by positivity) (by positivity), Real.log_div hN0.ne' four_ne_zero,
-      Real.log_pow, ← hℓ] at h
-    have hρlog : Real.log ρ = -Real.log (2 * K / δ) := by
-      rw [← Real.log_inv, inv_div]
-    have := mul_log_div_le (j := j) hL2 hL0 hℓ0 hu hu1 htlow htℓ hδ hδ2 (Nat.cast_nonneg _) hjle
-    rw [hρlog] at h
-    linarith
   -- random signs on `A`, normalized
   obtain ⟨a, ha1, ha0, hsup⟩ := exists_signs_dirichletSup_le hN3
     (show 1 ≤ Y by exact_mod_cast hY1.le) (fun n hn ↦ (hmem n hn).1) fun n hn ↦ (hmem n hn).2.2
-  set M := 6 * √(#A * Y * ℓ) with hM
-  have hM0 : 0 < M := by positivity
-  have hnorm : ∀ n, ‖(M : ℂ)⁻¹ * a n‖ = M⁻¹ * ‖a n‖ := fun n ↦ by
-    rw [norm_mul, norm_inv, Complex.norm_of_nonneg hM0.le]
-  refine ⟨fun n ↦ (M : ℂ)⁻¹ * a n, fun n hn ↦ ?_, ?_, ?_⟩
-  · have hnA : n ∈ A := by
-      by_contra h
-      exact hn (by simp only [ha0 n h, mul_zero])
-    exact ⟨(hmem n hnA).2.1, (mem_Icc.1 (hmem n hnA).1).2⟩
-  · refine ciSup_le fun t ↦ ?_
-    have h : dirichletPoly (fun n ↦ (M : ℂ)⁻¹ * a n) N (t * Complex.I) =
-        (M : ℂ)⁻¹ * dirichletPoly a N (t * Complex.I) := by
-      rw [dirichletPoly, dirichletPoly, mul_sum]
-      exact sum_congr rfl fun n _ ↦ mul_assoc _ _ _
-    rw [h, norm_mul, norm_inv, Complex.norm_of_nonneg hM0.le, inv_mul_le_one₀ hM0]
-    exact (norm_dirichletPoly_le_dirichletSup a N t).trans hsup
-  have hsumA : ∑ n ∈ Icc 1 N, ‖(M : ℂ)⁻¹ * a n‖ = #A / M := by
-    rw [← sum_subset (fun n hn ↦ (hmem n hn).1) fun n _ hn ↦ by rw [ha0 n hn, mul_zero, norm_zero],
-      sum_congr rfl fun n hn ↦ by rw [hnorm, ha1 n hn, mul_one], sum_const, nsmul_eq_mul,
-      div_eq_mul_inv]
-  have hsqrtN : √(N : ℝ) = Real.exp (ℓ / 2) := by
-    rw [Real.exp_half, hℓ, Real.exp_log hN0]
-  have hquot : (#A : ℝ) / M = Real.exp (Real.log #A / 2 - (Real.log 6 + (Real.log Y + u) / 2)) := by
-    have h1 : √(#A : ℝ) = Real.exp (Real.log #A / 2) := by
-      rw [Real.exp_half, Real.exp_log hA0]
-    have h2 : √((Y : ℝ) * ℓ) = Real.exp ((Real.log Y + u) / 2) := by
-      rw [Real.exp_half, Real.exp_add, Real.exp_log hY0, hu, Real.exp_log hℓ0]
-    rw [Real.exp_sub, Real.exp_add, Real.exp_log (by norm_num : (0 : ℝ) < 6), ← h1, ← h2, hM,
-      mul_assoc (#A : ℝ), Real.sqrt_mul hA0.le, div_eq_div_iff (by positivity) (by positivity)]
-    linear_combination -6 * √((Y : ℝ) * ℓ) * Real.mul_self_sqrt hA0.le
-  rw [hsumA, hsqrtN, hquot, ← Real.exp_add, Real.exp_le_exp]
-  exact lower_exponent_le hL0 (by linarith) (min_le_right _ _) hcT h2uL
-    (h12u.trans (mul_le_mul_of_nonneg_left huL hε.le)) htup hlogA
+  have hY0 : (0 : ℝ) < Y := by linarith
+  obtain ⟨b, hb, hb1, hbsum⟩ := exists_dirichletSup_le_one_of_unimodular
+    (fun n hn ↦ (hmem n hn).1) ha1 ha0 (M := 6 * √(#A * Y * ℓ)) (by positivity) hsup
+  refine ⟨b, fun n hn ↦ ⟨(hmem n (hb n hn)).2.1, (mem_Icc.1 (hmem n (hb n hn)).1).2⟩, hb1, ?_⟩
+  rw [hbsum]
+  exact sqrt_mul_exp_le_card_div (by omega) hY0 hA0 hℓ0 hu (by linarith) hL0 (min_le_right _ _)
+    hcT h2uL h12L htup hlogA
 
 /-- **Theorem 3, lower estimate**: for every `ε > 0`,
 `S(N) ≥ √N exp((-1/√2 - ε) √(log N log log N))` for `N` large. -/

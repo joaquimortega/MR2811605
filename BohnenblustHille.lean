@@ -19,6 +19,7 @@ public import BohnenblustHille.RandomSigns
 public import BohnenblustHille.RandomPolynomials
 public import BohnenblustHille.BohrCorrespondence
 public import BohnenblustHille.SmoothNumbers
+public import BohnenblustHille.LogScale
 public import BohnenblustHille.SidonUpper
 public import BohnenblustHille.SidonLower
 public import BohnenblustHille.PartialSums

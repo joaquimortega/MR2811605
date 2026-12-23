@@ -85,23 +85,100 @@ theorem integrable_trapezoidKernel (a b : ℝ) :
 
 private theorem abs_cos_sub_cos_le_mul {a b x : ℝ} (hab : a < b) (hx : 0 < x) :
     |Real.cos (a * x) - Real.cos (b * x)| ≤ (b - a) * x := by
-  have h2 := Real.abs_sin_le_abs (x := (a * x - b * x) / 2)
-  have h3 := Real.abs_sin_le_one ((a * x + b * x) / 2)
-  have e2 : |(a * x - b * x) / 2| = (b - a) * x / 2 := by
-    rw [abs_of_nonpos (by nlinarith)]
-    ring
-  rw [e2] at h2
-  rw [Real.cos_sub_cos, abs_mul, abs_mul, abs_neg, abs_two]
-  nlinarith [abs_nonneg (Real.sin ((a * x + b * x) / 2)),
-    abs_nonneg (Real.sin ((a * x - b * x) / 2))]
+  refine (Real.abs_cos_sub_cos_le (a * x) (b * x)).trans_eq ?_
+  rw [abs_of_nonpos (by nlinarith)]
+  ring
 
-/-- `∫ |k| ≤ (2/π) (3 + log (b / (b - a)))`. -/
+private theorem abs_trapezoidKernel_of_pos {a b x : ℝ} (hab : a < b) (hx : 0 < x) :
+    |trapezoidKernel a b x| =
+      |Real.cos (a * x) - Real.cos (b * x)| / (Real.pi * (b - a) * x ^ 2) := by
+  have : 0 < b - a := sub_pos.2 hab
+  rw [trapezoidKernel, abs_div, abs_of_pos (a := Real.pi * (b - a) * x ^ 2) (by positivity)]
+
+/-- The integral of `|k|` near the origin, where `|k| ≤ b / π`. -/
+private theorem integral_abs_trapezoidKernel_Ioc_zero_le {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
+    ∫ x in Set.Ioc 0 (1 / b), |trapezoidKernel a b x| ≤ 1 / Real.pi := by
+  have hb : 0 < b := ha.trans_lt hab
+  have : 0 < b - a := sub_pos.2 hab
+  have h1b : 0 < 1 / b := by positivity
+  have hint := integrable_trapezoidKernel a b
+  have : ∫ x in Set.Ioc 0 (1 / b), |trapezoidKernel a b x| ≤
+      ∫ _ in Set.Ioc 0 (1 / b), b / Real.pi := by
+    refine setIntegral_mono_on hint.abs.integrableOn (integrableOn_const (by simp))
+      measurableSet_Ioc fun x hx ↦ ?_
+    rw [abs_trapezoidKernel_of_pos hab hx.1,
+      div_le_div_iff₀ (by have := hx.1; positivity) Real.pi_pos]
+    have h : |Real.cos (a * x) - Real.cos (b * x)| ≤ b * (b - a) * x ^ 2 := by
+      refine (abs_cos_sub_cos_le a b x).trans ?_
+      have : |b ^ 2 - a ^ 2| / 2 ≤ b * (b - a) := by
+        rw [abs_of_nonneg (by nlinarith)]
+        nlinarith
+      gcongr
+    nlinarith [Real.pi_pos]
+  refine this.trans (le_of_eq ?_)
+  rw [setIntegral_const, smul_eq_mul, Real.volume_real_Ioc_of_le h1b.le]
+  field_simp
+  ring
+
+/-- The integral of `|k|` on the middle range, where `|k x| ≤ 1 / (π x)`. -/
+private theorem integral_abs_trapezoidKernel_Ioc_le {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
+    ∫ x in Set.Ioc (1 / b) (1 / (b - a)), |trapezoidKernel a b x| ≤
+      1 / Real.pi * Real.log (b / (b - a)) := by
+  have hb : 0 < b := ha.trans_lt hab
+  have hd : 0 < b - a := sub_pos.2 hab
+  have := Real.pi_pos
+  have h1b : 0 < 1 / b := by positivity
+  have hle : 1 / b ≤ 1 / (b - a) := one_div_le_one_div_of_le hd (by linarith)
+  have hint := integrable_trapezoidKernel a b
+  have hii : IntervalIntegrable (fun x : ℝ ↦ 1 / Real.pi * x⁻¹) volume (1 / b) (1 / (b - a)) := by
+    refine (intervalIntegrable_inv_iff.2 (Or.inr ?_)).const_mul _
+    rw [Set.uIcc_of_le hle]
+    exact fun h ↦ absurd h.1 (not_le.2 h1b)
+  have : ∫ x in Set.Ioc (1 / b) (1 / (b - a)), |trapezoidKernel a b x| ≤
+      ∫ x in Set.Ioc (1 / b) (1 / (b - a)), 1 / Real.pi * x⁻¹ := by
+    refine setIntegral_mono_on hint.abs.integrableOn
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hle).1 hii) measurableSet_Ioc fun x hx ↦ ?_
+    have hx0 := h1b.trans hx.1
+    rw [abs_trapezoidKernel_of_pos hab hx0, ← one_div, one_div_mul_one_div,
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    have h := abs_cos_sub_cos_le_mul hab hx0
+    calc _ ≤ (b - a) * x * (Real.pi * x) := by gcongr
+      _ = _ := by ring
+  refine this.trans (le_of_eq ?_)
+  rw [← intervalIntegral.integral_of_le hle, intervalIntegral.integral_const_mul,
+    integral_inv_of_pos h1b (by positivity)]
+  congr 2
+  field_simp
+
+/-- The integral of `|k|` far from the origin, where `|k x| ≤ 2 / (π (b - a) x²)`. -/
+private theorem integral_abs_trapezoidKernel_Ioi_le {a b : ℝ} (hab : a < b) :
+    ∫ x in Set.Ioi (1 / (b - a)), |trapezoidKernel a b x| ≤ 2 / Real.pi := by
+  have : 0 < b - a := sub_pos.2 hab
+  have := Real.pi_pos
+  have hc : 0 < 1 / (b - a) := by positivity
+  have hint := integrable_trapezoidKernel a b
+  have hi := integrableOn_Ioi_rpow_of_lt (show (-2 : ℝ) < -1 by norm_num) hc
+  have : ∫ x in Set.Ioi (1 / (b - a)), |trapezoidKernel a b x| ≤
+      ∫ x in Set.Ioi (1 / (b - a)), 2 / (Real.pi * (b - a)) * x ^ (-2 : ℝ) := by
+    refine setIntegral_mono_on hint.abs.integrableOn (hi.const_mul _) measurableSet_Ioi
+      fun x hx ↦ ?_
+    have hx0 : 0 < x := hc.trans hx
+    rw [abs_trapezoidKernel_of_pos hab hx0, Real.rpow_neg hx0.le,
+      show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, ← div_eq_mul_inv, div_div]
+    have h := abs_cos_sub_cos_le_two a b x
+    push_cast
+    gcongr
+  refine this.trans (le_of_eq ?_)
+  rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) hc,
+    show (-2 : ℝ) + 1 = -1 by norm_num, Real.rpow_neg_one]
+  field_simp
+
+/-- The L¹ norm of the kernel: `∫ |k| ≤ (2/π) (3 + log (b / (b - a)))`. -/
 theorem integral_abs_trapezoidKernel_le {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
     ∫ x, |trapezoidKernel a b x| ≤ 2 / Real.pi * (3 + Real.log (b / (b - a))) := by
   have hint := integrable_trapezoidKernel a b
   have hb : 0 < b := ha.trans_lt hab
   have hd : 0 < b - a := sub_pos.2 hab
-  have hπ := Real.pi_pos
   have heven : ∀ x, |trapezoidKernel a b x| = (fun y ↦ |trapezoidKernel a b y|) |x| := by
     intro x
     simp only [trapezoidKernel, sq_abs]
@@ -119,66 +196,9 @@ theorem integral_abs_trapezoidKernel_le {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
       (hint.abs.integrableOn) (hint.abs.integrableOn), Set.Ioc_union_Ioi_eq_Ioi hle,
       ← setIntegral_union (Set.Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
       (hint.abs.integrableOn) (hint.abs.integrableOn), Set.Ioc_union_Ioi_eq_Ioi h1b.le]
-  have hform : ∀ x : ℝ, 0 < x → |trapezoidKernel a b x| =
-      |Real.cos (a * x) - Real.cos (b * x)| / (Real.pi * (b - a) * x ^ 2) := fun x hx ↦ by
-    rw [trapezoidKernel, abs_div, abs_of_pos (a := Real.pi * (b - a) * x ^ 2) (by positivity)]
-  have p1 : ∫ x in Set.Ioc 0 (1 / b), |trapezoidKernel a b x| ≤ 1 / Real.pi := by
-    have : ∫ x in Set.Ioc 0 (1 / b), |trapezoidKernel a b x| ≤
-        ∫ _ in Set.Ioc 0 (1 / b), b / Real.pi := by
-      refine setIntegral_mono_on hint.abs.integrableOn (integrableOn_const (by simp))
-        measurableSet_Ioc fun x hx ↦ ?_
-      rw [hform x hx.1, div_le_div_iff₀ (by have := hx.1; positivity) hπ]
-      have h : |Real.cos (a * x) - Real.cos (b * x)| ≤ b * (b - a) * x ^ 2 := by
-        refine (abs_cos_sub_cos_le a b x).trans ?_
-        have : |b ^ 2 - a ^ 2| / 2 ≤ b * (b - a) := by
-          rw [abs_of_nonneg (by nlinarith)]
-          nlinarith
-        gcongr
-      nlinarith
-    refine this.trans (le_of_eq ?_)
-    rw [setIntegral_const, smul_eq_mul, Real.volume_real_Ioc_of_le h1b.le]
-    field_simp
-    ring
-  have p2 : ∫ x in Set.Ioc (1 / b) (1 / (b - a)), |trapezoidKernel a b x| ≤
-      1 / Real.pi * Real.log (b / (b - a)) := by
-    have hii : IntervalIntegrable (fun x : ℝ ↦ 1 / Real.pi * x⁻¹) volume (1 / b)
-        (1 / (b - a)) := by
-      refine (intervalIntegrable_inv_iff.2 (Or.inr ?_)).const_mul _
-      rw [Set.uIcc_of_le hle]
-      exact fun h ↦ absurd h.1 (not_le.2 h1b)
-    have : ∫ x in Set.Ioc (1 / b) (1 / (b - a)), |trapezoidKernel a b x| ≤
-        ∫ x in Set.Ioc (1 / b) (1 / (b - a)), 1 / Real.pi * x⁻¹ := by
-      refine setIntegral_mono_on hint.abs.integrableOn
-        ((intervalIntegrable_iff_integrableOn_Ioc_of_le hle).1 hii) measurableSet_Ioc
-        fun x hx ↦ ?_
-      have hx0 := h1b.trans hx.1
-      rw [hform x hx0, ← one_div, one_div_mul_one_div,
-        div_le_div_iff₀ (by positivity) (by positivity)]
-      have h := abs_cos_sub_cos_le_mul hab hx0
-      calc _ ≤ (b - a) * x * (Real.pi * x) := by gcongr
-        _ = _ := by ring
-    refine this.trans (le_of_eq ?_)
-    rw [← intervalIntegral.integral_of_le hle, intervalIntegral.integral_const_mul,
-      integral_inv_of_pos h1b (by positivity)]
-    congr 2
-    field_simp
-  have p3 : ∫ x in Set.Ioi (1 / (b - a)), |trapezoidKernel a b x| ≤ 2 / Real.pi := by
-    have hc : 0 < 1 / (b - a) := by positivity
-    have hi := integrableOn_Ioi_rpow_of_lt (show (-2 : ℝ) < -1 by norm_num) hc
-    have : ∫ x in Set.Ioi (1 / (b - a)), |trapezoidKernel a b x| ≤
-        ∫ x in Set.Ioi (1 / (b - a)), 2 / (Real.pi * (b - a)) * x ^ (-2 : ℝ) := by
-      refine setIntegral_mono_on hint.abs.integrableOn (hi.const_mul _) measurableSet_Ioi
-        fun x hx ↦ ?_
-      have hx0 : 0 < x := hc.trans hx
-      rw [hform x hx0, Real.rpow_neg hx0.le, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num,
-        Real.rpow_natCast, ← div_eq_mul_inv, div_div]
-      have h := abs_cos_sub_cos_le_two a b x
-      push_cast
-      gcongr
-    refine this.trans (le_of_eq ?_)
-    rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) hc,
-      show (-2 : ℝ) + 1 = -1 by norm_num, Real.rpow_neg_one]
-    field_simp
+  have p1 := integral_abs_trapezoidKernel_Ioc_zero_le ha hab
+  have p2 := integral_abs_trapezoidKernel_Ioc_le ha hab
+  have p3 := integral_abs_trapezoidKernel_Ioi_le hab
   rw [hsplit]
   have : 2 / Real.pi * (3 + Real.log (b / (b - a))) =
       2 * (1 / Real.pi + (1 / Real.pi * Real.log (b / (b - a)) + 2 / Real.pi)) := by ring
@@ -216,6 +236,39 @@ private theorem trap_eq_mid {a b ξ : ℝ} (hab : a < b) (h : a ≤ |ξ|) (h' : 
   have h2 : 0 ≤ (b - |ξ|) / (b - a) := div_nonneg (by linarith) (by linarith)
   rw [trap, min_eq_right h1, max_eq_right h2]
 
+/-- The integral of `exp (c v)` against the trapezoid on its right slope. -/
+private theorem integral_exp_mul_trap_slope {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {c : ℂ}
+    (hc : c ≠ 0) :
+    ∫ v in a..b, exp (c * v) * (trap a b v : ℂ) =
+      (exp (c * b) / c ^ 2 - (b - a) * exp (c * a) / c - exp (c * a) / c ^ 2) / (b - a) := by
+  have hba : ((b : ℂ) - a) ≠ 0 := by
+    rw [← ofReal_sub]
+    exact_mod_cast (sub_pos.2 hab).ne'
+  have dexp : ∀ v : ℝ, HasDerivAt (fun v : ℝ ↦ exp (c * v)) (exp (c * v) * c) v := fun v ↦ by
+    have := ((hasDerivAt_id (v : ℂ)).const_mul c).cexp.comp_ofReal
+    simpa using this
+  have did : ∀ v : ℝ, HasDerivAt (fun v : ℝ ↦ (v : ℂ)) 1 v := fun v ↦
+    (hasDerivAt_id (v : ℂ)).comp_ofReal
+  have e : ∫ v in a..b, exp (c * v) * (trap a b v : ℂ) =
+      ∫ v in a..b, exp (c * v) * ((b - v) / (b - a)) := by
+    refine intervalIntegral.integral_congr fun v hv ↦ ?_
+    rw [Set.uIcc_of_le hab.le] at hv
+    have : |v| = v := abs_of_nonneg (ha.trans hv.1)
+    have h2 := trap_eq_mid (ξ := v) hab (by linarith [hv.1]) (by linarith [hv.2])
+    simp only [h2, this]
+    push_cast
+    ring
+  rw [e, intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun v : ℝ ↦ ((b - v) * exp (c * v) / c + exp (c * v) / c ^ 2) / (b - a))]
+  · ring
+  · intro v _
+    have := (((((did v).const_sub (b : ℂ)).mul (dexp v)).div_const c).add
+      ((dexp v).div_const (c ^ 2))).div_const ((b : ℂ) - a)
+    convert this using 1
+    field_simp
+    ring
+  · exact Continuous.intervalIntegrable (by fun_prop) _ _
+
 /-- The integral of `exp (c v)` against the trapezoid. -/
 private theorem integral_exp_mul_trap {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {c : ℂ}
     (hc : c ≠ 0) :
@@ -234,76 +287,27 @@ private theorem integral_exp_mul_trap {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {
       rw [not_le, abs_lt] at h
       exact hv ⟨h.1, h.2.le⟩
     rw [trap_eq_zero hab this, ofReal_zero, mul_zero]
-  have dexp : ∀ v : ℝ, HasDerivAt (fun v : ℝ ↦ exp (c * v)) (exp (c * v) * c) v := fun v ↦ by
-    have := ((hasDerivAt_id (v : ℂ)).const_mul c).cexp.comp_ofReal
-    simpa using this
-  have did : ∀ v : ℝ, HasDerivAt (fun v : ℝ ↦ (v : ℂ)) 1 v := fun v ↦
-    (hasDerivAt_id (v : ℂ)).comp_ofReal
+  -- the left slope is the right slope for `-c`, since the trapezoid is even
   have i1 : ∫ v in (-b)..(-a), exp (c * v) * (trap a b v : ℂ) =
-      ((b - a) * exp (-(c * a)) / c - exp (-(c * a)) / c ^ 2 + exp (-(c * b)) / c ^ 2) /
-        (b - a) := by
-    have e : ∫ v in (-b)..(-a), exp (c * v) * (trap a b v : ℂ) =
-        ∫ v in (-b)..(-a), exp (c * v) * ((b + v) / (b - a)) := by
-      refine intervalIntegral.integral_congr fun v hv ↦ ?_
-      rw [Set.uIcc_of_le (by linarith)] at hv
-      have : |v| = -v := abs_of_nonpos (by linarith [hv.2])
-      have h2 := trap_eq_mid (ξ := v) hab (by linarith [hv.2]) (by linarith [hv.1])
-      simp only [h2, this]
-      push_cast
-      ring
-    rw [e, intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun v : ℝ ↦ ((b + v) * exp (c * v) / c - exp (c * v) / c ^ 2) / (b - a))]
-    · push_cast
-      simp only [mul_neg]
-      ring
-    · intro v _
-      have := (((((did v).const_add (b : ℂ)).mul (dexp v)).div_const c).sub
-        ((dexp v).div_const (c ^ 2))).div_const ((b : ℂ) - a)
-      convert this using 1
-      field_simp
-      ring
-    · exact Continuous.intervalIntegrable (by fun_prop) _ _
+      ∫ v in a..b, exp (-c * v) * (trap a b v : ℂ) := by
+    rw [← intervalIntegral.integral_comp_neg]
+    refine intervalIntegral.integral_congr fun v _ ↦ ?_
+    simp only [trap, abs_neg, ofReal_neg, neg_mul, mul_neg]
   have i2 : ∫ v in (-a)..a, exp (c * v) * (trap a b v : ℂ) =
       (exp (c * a) - exp (-(c * a))) / c := by
     have e : ∫ v in (-a)..a, exp (c * v) * (trap a b v : ℂ) = ∫ v in (-a)..a, exp (c * v) := by
       refine intervalIntegral.integral_congr fun v hv ↦ ?_
       rw [Set.uIcc_of_le (by linarith)] at hv
       simp only [trap_eq_one hab (abs_le.2 hv), ofReal_one, mul_one]
-    rw [e, intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun v : ℝ ↦ exp (c * v) / c)]
-    · push_cast
-      simp only [mul_neg]
-      ring
-    · intro v _
-      convert (dexp v).div_const c using 1
-      field_simp
-    · exact Continuous.intervalIntegrable (by fun_prop) _ _
-  have i3 : ∫ v in a..b, exp (c * v) * (trap a b v : ℂ) =
-      (exp (c * b) / c ^ 2 - (b - a) * exp (c * a) / c - exp (c * a) / c ^ 2) / (b - a) := by
-    have e : ∫ v in a..b, exp (c * v) * (trap a b v : ℂ) =
-        ∫ v in a..b, exp (c * v) * ((b - v) / (b - a)) := by
-      refine intervalIntegral.integral_congr fun v hv ↦ ?_
-      rw [Set.uIcc_of_le hab.le] at hv
-      have : |v| = v := abs_of_nonneg (ha.trans hv.1)
-      have h2 := trap_eq_mid (ξ := v) hab (by linarith [hv.1]) (by linarith [hv.2])
-      simp only [h2, this]
-      push_cast
-      ring
-    rw [e, intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun v : ℝ ↦ ((b - v) * exp (c * v) / c + exp (c * v) / c ^ 2) / (b - a))]
-    · ring
-    · intro v _
-      have := (((((did v).const_sub (b : ℂ)).mul (dexp v)).div_const c).add
-        ((dexp v).div_const (c ^ 2))).div_const ((b : ℂ) - a)
-      convert this using 1
-      field_simp
-      ring
-    · exact Continuous.intervalIntegrable (by fun_prop) _ _
+    rw [e, integral_exp_mul_complex hc, ofReal_neg, mul_neg]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp,
     ← intervalIntegral.integral_of_le (by linarith : -b ≤ b),
     ← intervalIntegral.integral_add_adjacent_intervals (b := a)
       (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _),
     ← intervalIntegral.integral_add_adjacent_intervals (b := -a)
-      (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _), i1, i2, i3]
+      (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _), i1, i2,
+    integral_exp_mul_trap_slope ha hab hc, integral_exp_mul_trap_slope ha hab (neg_ne_zero.2 hc)]
+  simp only [neg_mul]
   field_simp
   ring
 
@@ -406,7 +410,8 @@ theorem integral_trapezoidKernel_mul_exp_of_le_abs {a b ξ : ℝ} (ha : 0 ≤ a)
     ∫ x : ℝ, (trapezoidKernel a b x : ℂ) * Complex.exp (-(x * ξ * Complex.I)) = 0 := by
   rw [integral_trapezoidKernel_mul_exp ha hab, trap_eq_zero hab hξ, Complex.ofReal_zero]
 
-private theorem dirichletPoly_eq_sum_range (a : ℕ → ℂ) (N : ℕ) (s : ℂ) :
+/-- The Dirichlet polynomial of order `N` as a sum over `n + 1`, `n < N`. -/
+theorem dirichletPoly_eq_sum_range (a : ℕ → ℂ) (N : ℕ) (s : ℂ) :
     dirichletPoly a N s = ∑ n ∈ Finset.range N, a (n + 1) * ((n + 1 : ℕ) : ℂ) ^ (-s) := by
   induction N with
   | zero => simp [dirichletPoly]
@@ -414,7 +419,8 @@ private theorem dirichletPoly_eq_sum_range (a : ℕ → ℂ) (N : ℕ) (s : ℂ)
     rw [Finset.sum_range_succ, ← ih, dirichletPoly, dirichletPoly,
       Finset.sum_Icc_succ_top (Nat.le_add_left 1 N)]
 
-private theorem differentiable_dirichletPoly (a : ℕ → ℂ) (N : ℕ) :
+/-- A Dirichlet polynomial is an entire function. -/
+theorem differentiable_dirichletPoly (a : ℕ → ℂ) (N : ℕ) :
     Differentiable ℂ (dirichletPoly a N) := by
   have e : dirichletPoly a N =
       fun s ↦ ∑ n ∈ Finset.range N, a (n + 1) * ((n + 1 : ℕ) : ℂ) ^ (-s) :=
@@ -422,6 +428,13 @@ private theorem differentiable_dirichletPoly (a : ℕ → ℂ) (N : ℕ) :
   rw [e]
   refine Differentiable.fun_sum fun n _ ↦ ?_
   exact (differentiable_id.neg.const_cpow (Or.inl (Nat.cast_ne_zero.2 n.succ_ne_zero))).const_mul _
+
+/-- A Dirichlet series which converges absolutely in the sense of `LSeriesSummable` does so as a
+series over `n + 1`. -/
+theorem summable_mul_cpow_neg_of_lSeriesSummable {a : ℕ → ℂ} {s : ℂ} (h : LSeriesSummable a s) :
+    Summable fun n : ℕ ↦ a (n + 1) * ((n + 1 : ℕ) : ℂ) ^ (-s) := by
+  refine ((summable_nat_add_iff 1).2 h).congr fun n ↦ ?_
+  rw [LSeries.term_of_ne_zero n.succ_ne_zero, Complex.cpow_neg, div_eq_mul_inv]
 
 /-- If the Dirichlet series of `a` converges at the points of a half-plane, it converges absolutely
 in a smaller one. -/
@@ -449,23 +462,14 @@ theorem IsHardyDirichlet.exists_summable {f : ℂ → ℂ} {a : ℕ → ℂ} (h 
     have := hM (Set.mem_range_self n)
     rwa [hnorm, Complex.ofReal_re] at this
   refine ⟨r + 2, by linarith, fun s hs ↦ ?_⟩
-  have hM0 : 0 ≤ M := le_trans (by positivity) (hM' 0)
   have habs : Summable fun n : ℕ ↦ ‖a (n + 1) * ((n + 1 : ℕ) : ℂ) ^ (-s)‖ := by
-    have h2 : Summable fun n : ℕ ↦ M * (1 / ((n + 1 : ℕ) : ℝ) ^ 2) :=
-      ((summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)).mul_left M
-    refine Summable.of_nonneg_of_le (fun n ↦ norm_nonneg _) (fun n ↦ ?_) h2
-    have hn : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := Nat.cast_pos.2 n.succ_pos
-    have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast n.succ_pos
-    have e : ((n + 1 : ℕ) : ℝ) ^ (-s.re) =
-        ((n + 1 : ℕ) : ℝ) ^ (-r) * ((n + 1 : ℕ) : ℝ) ^ (r - s.re) := by
-      rw [← Real.rpow_add hn]
-      congr 1
-      ring
-    have h3 : ((n + 1 : ℕ) : ℝ) ^ (r - s.re) ≤ 1 / ((n + 1 : ℕ) : ℝ) ^ 2 := by
-      refine (Real.rpow_le_rpow_of_exponent_le hn1 (show r - s.re ≤ -2 by linarith)).trans_eq ?_
-      rw [Real.rpow_neg hn.le, Real.rpow_two, one_div]
-    rw [hnorm, e, ← mul_assoc]
-    exact mul_le_mul (hM' n) h3 (by positivity) hM0
+    refine (summable_mul_cpow_neg_of_lSeriesSummable
+      (LSeriesSummable_of_le_const_mul_rpow (x := r + 1) (by linarith) ⟨M, fun n hn ↦ ?_⟩)).norm
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    have := hM' m
+    rwa [Real.rpow_neg (Nat.cast_nonneg _), ← div_eq_mul_inv,
+      div_le_iff₀ (Real.rpow_pos_of_pos (Nat.cast_pos.2 m.succ_pos) _),
+      ← show r + 1 - 1 = r by ring] at this
   refine ⟨habs, ?_⟩
   have h1 := habs.of_norm.hasSum
   have h2 : Tendsto (fun N ↦ ∑ n ∈ Finset.range N, a (n + 1) * ((n + 1 : ℕ) : ℂ) ^ (-s))

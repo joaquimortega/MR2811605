@@ -13,3 +13,8 @@ Additions: `‖cQ‖ = c‖Q‖` for c ≥ 0 by `Real.mul_iSup_of_nonneg`. `even
 ## Implementation notes
 * `exists_signs_dirichletSup_le`: `χ_ω(n)` is defined directly as `∏_{p≤y} root(ω_p)^{v_p(n)}`, without `exists_monoidWithZeroHom_apply_prime`. The sum of exponents is bounded by `n` (not by `log₂N`), so the error is `≤ N·N·π/(4N²) = π/4`. The norm must be estimated by `|z|² = Re² + Im²` (the bound `|z| ≤ |Re| + |Im|` of the first display above is too weak for the constant 6).
 * `eventually_exists_dirichletSup_le_one`: `δ = min(1/2, ε/4)`; `√(ℓ/u)` is written `L/u`. The bound `j ≤ ℓ/((1-δ) log y)` needs only `log N ≥ 0` (`exists_le_mul_pow`). All the thresholds reduce to `u ≥ T` and `u ≤ min(1/4, ε²/4) ℓ`, using `u ≤ L`. The computations are the private lemmas `mul_log_div_le` and `lower_exponent_le`.
+
+Quality pass:
+* The choice of signs is the lemma `exists_signs_norm_sum_le` (any finite family of vectors with entries of modulus `≤ 1`: `|Σ_a ε_a χ_w(a)| ≤ 2√(#A log(4#W))`), and the net is `exists_norm_natCast_cpow_sub_prod_le`.
+* The polynomials of R. de la Bretèche are built in the steps `eventually_lower_scale`, `log_ceil_exp_div_sqrt_two`, `le_log_card_smoothWindow`, `exists_dirichletSup_le_one_of_unimodular` and `sqrt_mul_exp_le_card_div`. That `y → ∞` follows from `tendsto_logScale_atTop`.
+* `mul_log_div_le` no longer assumes `log y ≤ log N`.
