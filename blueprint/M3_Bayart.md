@@ -27,3 +27,10 @@ The argument is right, but these steps are not explained and each is work for an
    - *r → 1*: the left side is a polynomial in r, and `r ↦ circleAverage |F| 0 r` is continuous (`Real.Continuous.circleAverage`). Finally `avg_{|z|=1}|F| = avg_{|z|=1}|p|` (`Real.circleAverage_congr_sphere`).
 
    Step B and step C are right. For C the form that works well is for families `c : (Fin n → Fin N) → ℂ` (sums over a finite type, `Fin.consEquiv`), Minkowski as `norm_integral_le_integral_norm` in `EuclideanSpace ℝ (Fin n → Fin N)`, Fubini with `volume_preserving_piFinSuccAbove`, and transport with `volume_measurePreserving_piCongrLeft`: `scratch/BayartProof.lean`.
+
+## Implementation notes
+* The written proof is followed in the form of the referee additions above. Step A is in `HardyLittlewood.lean`: factorization root by root with principal square roots, and
+  polynomial approximation at a fixed `r < 1` instead of Taylor coefficients and Bessel's inequality.
+* `HardyLittlewood.lean` exports one statement, `sum_sq_norm_coeff_div_le_circleAverage_sq` (the first `N` coefficients, both sides squared). The frozen
+  `sqrt_sum_sq_norm_coeff_div_le_circleAverage` in `Bayart.lean` is deduced from it, and Step B uses it directly.
+* Step C is proved for families of coefficients `(Fin n → Fin N) → ℂ` (private `contraction`) and then transported to `MvPolynomial σ ℂ` along `Fintype.equivFin σ`.
