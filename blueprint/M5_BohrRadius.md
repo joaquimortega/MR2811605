@@ -19,3 +19,12 @@ So with `r = c√(log n/n)`: `r^m S(m,n) ≤ e m (√2)^m (r^{2m} D/n)^{1/2}`, a
 `exists_tendsto_zero_le_bohrRadius_div`: take `ε n = min 0 (b(n) - 1/√2)`.
 The remark of the paper about (8): NOTEBOOK 1.2.
 **[16, Th. 2.2].** `s = sup_m C_m^{1/m}` is finite (`C_m = S(m,n) ≤ n^{m/2}`) and ≥ 1. Lower: r = 1/(3s): `r^mS(m,n) ≤ 3^{-m}`. Upper: for P m-homogeneous `K_n^m Σ|a_α| ≤ ‖P‖`, so `S(m,n) ≤ K_n^{-m}`, `C_m^{1/m} ≤ 1/K_n`.
+
+## Implementation notes
+The Lean proofs follow this document. Differences and details:
+* The radii of the definition form the private set `bohrSet n`; `r ∈ bohrSet n` is equivalent to `Σ|a_α| r^{|α|} ≤ ‖P‖` for all `P`. The criterion, (9) left and the lower bound of [16, Th. 2.2] are first proved as memberships (the last two through `mem_bohrSet_of_le_pow`: `r^m S(m,n) ≤ 3^{-m}`).
+* Lemma 3: z is taken on the torus (`supNorm_le_of_forall_torus`), `G` is the `Polynomial ℂ` with `G.coeff k = P_{km}(z)`, and Schwarz–Pick is applied to `tG`, `t → 1`.
+* `K_n ≤ 1/3`: on the circle the partial sum is exactly `(a-w)/(1-aw) + (1-a²) w (aw)^M/(1-aw)`.
+* Theorem 2 has `γ = 1/(32√e)`.
+* `(n/m)^m ≤ D` is the public lemma `div_pow_le_choose`, also used in M6.
+* SIMPLIFICATION (not formalized): Lemma 3 also follows from Parseval applied to `f(λ)(1+βλ^m)`, `f(λ) = P(λz)`, with `|β| = |c_0|` and `βc_0` in the phase of `c_m`.

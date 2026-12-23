@@ -15,3 +15,10 @@ so `D ≤ S(m,n)·2√(2n log(35m))·√D`, and `√D ≤ 2√(2n log(35m)) S(m,
 Hence `D^{(m-1)/(2m)} √(n/m) ≤ D^{(m-1)/(2m)} D^{1/(2m)} = √D`, and `D^{(m-1)/(2m)} ≤ 2√(2m log(35m)) S(m,n) ≤ 2√70·m·S(m,n) ≤ 17·2^m S(m,n) ≤ 34^m S(m,n)`.
 **exists_rpow_le_pow_mul_sidonConst.** `(n/m)^{(m-1)/2} = ((n/m)^m)^{(m-1)/(2m)} ≤ D^{(m-1)/(2m)} ≤ c^m S(m,n)`.
 **Optimality of the exponent in (3)** (`exists_mul_supNorm_lt_of_lt`). With the same Q (coefficients ±1, D of them): `(Σ|a_α|^q)^{1/q} = D^{1/q}` and `‖Q‖ ≤ K√n √D`, `K = 2√(2 log(35m))`. If the statement is false for C (we may take C > 0), then for all n ≥ 1 `D^{1/q-1/2} ≤ CK√n`; as `1/q > (m+1)/(2m) ≥ 1/2` and `D ≥ (n/m)^m`, `(n/m)^{m(1/q-1/2)} ≤ CK√n` with `m(1/q-1/2) > 1/2`: false for n large (`tendsto_rpow_atTop`). For m = 1 this is P = Σ±z_i.
+
+## Implementation notes
+The Lean proofs follow this document. Differences and details:
+* `exists_signs_sum_le` has no hypothesis `2 ≤ #s`.
+* `exists_signs_supNorm_le` holds also for `n = 0`: the hypothesis `1 ≤ n` of the plan was removed.
+* `log n ≥ n/36` for `n ≤ 148` is checked on the ranges `n ≤ 24`, `25–108` (`log n ≥ 3`), `109–148` (`2 log n ≥ 9`).
+* The polynomial with all `D` coefficients of modulus one is the private lemma `exists_unimodular_supNorm_le`; it gives both `exists_choose_rpow_le_pow_mul_sidonConst` (`c = 34`) and `exists_mul_supNorm_lt_of_lt` (where `C` is replaced by `max C 1`; `m = 1` is not a separate case).
