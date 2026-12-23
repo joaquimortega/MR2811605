@@ -15,3 +15,8 @@
  - *Definition of a*: `a n = exp(-εL(4^k)) a_n^{(k)}` with `k = Nat.clog 4 n`, and 0 if k < k_0; take k_0 ≥ 1.
  - *Contradiction*: each block sum is ≤ the `tsum` (`Summable.sum_le_tsum`), and the block sums are not bounded.
  - Exponents checked: with 4ε = c - 1/√2, `c - 1/√2 - 2ε = 2ε > 0`.
+
+## Implementation notes
+- The first half is proved for `c ≥ 0` (`summable_of_nonneg_of_lt`) with a general criterion for dyadic blocks (`summable_of_summable_dyadic`), and `summable_of_lt` follows by monotonicity in `c`.
+- The function of the second half is constructed for general blocks of coefficients with disjoint supports (`exists_isHardyDirichlet_of_blocks`), and then applied to the polynomials of M10.
+- The increments of `L(4^k)` are controlled with `L(4^{k+1}) ≤ (1 + 1/k) L(4^k)` (`logScale_pow_succ_le`).

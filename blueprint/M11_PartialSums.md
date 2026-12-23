@@ -12,3 +12,7 @@ The paper quotes [1, Lemma 1.1] (proved there with Perron's formula). The proof 
 For s in this ball Re(s+ix) > ρ, so the closed disc of centre s+ix and radius ρ/2 is in the half-plane, and Cauchy's estimate (`Complex.norm_deriv_le_of_forall_mem_sphere_norm_le`, `Analysis/Complex/Liouville.lean`) gives `|f'(s+ix)| ≤ 2M/ρ`; the bound `(2M/ρ)|k(x)|` is integrable. `x ↦ f(s+ix)` and `x ↦ f'(s+ix)` are continuous (f and f' are holomorphic in the open half-plane), so the measurability is clear, and `k·f(s₀+i·)` is integrable since f is bounded.
 Then `DifferentiableOn.analyticOnNhd` for both sides, equality on the open set Re s > σ₁, and `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq` with `(convex_halfSpace_re_gt 0).isPreconnected`.
 Library names: sum and integral are exchanged with `MeasureTheory.hasSum_integral_of_summable_integral_norm`; the kernel (integrability for all a, b; L¹ bound; transform) is proved in scratch rv3_kernel, rv3_L1, rv3_fourier.
+
+## Implementation notes
+- The Fourier transform of the kernel is computed for all frequencies at once (`integral_trapezoidKernel_mul_exp`): the transform of the trapezoid is computed directly and the inversion theorem gives the transform of the kernel; the two public lemmas are the values `1` and `0`.
+- The holomorphy of the convolution is `differentiableOn_integral_mul_vertical`; the identity far to the right is `dirichletPoly_eq_integral_of_summable`, and the identity theorem extends it to `Re s > 0`.
