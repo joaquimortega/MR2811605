@@ -10,3 +10,11 @@ The paper works with polynomials in `z_j = p_j^{-s}`. A point (z_p) of the polyd
  since the statement is about `dirichletSup a N`, do the induction on the statement "for all χ, |Σ_{n: ∀i∈S…} a_nχ(n)| ≤ B": the averaging argument only uses this property for the smaller S (state the step as a private lemma for a general finite set A of indices and a bound B valid for all χ).
 **Coefficients**: `|a_n| ≤ ‖Q‖`: projections with g = v_p for all primes p ≤ N (n ≤ N is determined by its exponents), χ = 1 at the primes. Or the mean value of `|Q|²`.
 **S(N)**: the set is closed, bounded below, and contains N by the previous estimate (`IsClosed.csInf_mem`).
+
+## Implementation notes
+* The proof follows the plan. `BohrCorrespondence.lean` imports `Polydisc.lean` and Tau Ceti's `Analysis/Fourier/Kronecker.lean`.
+* Main theorem: the sum is the value at `(χ p)` of a polynomial in `MvPolynomial (Nat.primesLE N) ℂ`; `norm_eval_le_supNorm` and `supNorm_le_of_forall_torus` reduce to the torus, and Kronecker's theorem gives density of the line.
+* `χ_s` is built with `χ_s 0 = 0` (private `exists_cpow_hom`).
+* Projections: the averaging step is a private lemma for a finite set `A` and a bound valid for all `χ`; the induction on the `g_i` uses it.
+* Coefficients: by the projections with `g = v_p`, `p ≤ N`, not by the mean value of `|Q|²`.
+* The results from `norm_sum_mul_le_dirichletSup` on depend on the statements of `Polydisc.lean`.

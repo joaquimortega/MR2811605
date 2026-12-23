@@ -8,3 +8,9 @@ Tau Ceti `NumberTheory/Chebyshev/Mertens/Basic.lean` has Mertens' theorems on `N
 4. `card_rough_le` (Rankin): t = w/2. For l ≤ N with Ω(l) = m and prime factors in (w, N]: `1 ≤ (N/l) t^{Ω(l)} t^{-m}`. So the number is ≤ `N t^{-m} Σ_l ∏_{p^k||l}(t/p)^k ≤ N t^{-m} ∏_{w<p≤N}(1-t/p)^{-1}`, the sum over finitely many l being part of the product of the geometric series (t/p < 1/2). Use Mathlib's Euler products
    (`EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric`, `Mathlib/NumberTheory/EulerProduct/Basic.lean`) for the completely multiplicative function `f(p) = t/p` if p > w, 0 if p ≤ w, or a finite product of finite sums (`Finset.prod_univ_sum`). `(1-u)^{-1} ≤ e^{2u}` for 0 ≤ u ≤ 1/2; `Σ2t/p ≤ wΣ_{p≤N}1/p`.
 5. `card_smooth_le`: k ↦ (v_p(k))_{p ≤ w} is injective, with values ≤ log₂N (`Nat.ordProj_le`, `Nat.le_log_of_pow_le`; injectivity `Nat.eq_of_factorization_eq`); the number of primes ≤ w is ≤ w. Map to `Fin w → Fin (1+log₂N)`, p ↦ index p-1.
+
+## Implementation notes
+* The proof follows the plan. No hypothesis `z < y` is needed in `le_card_smoothWindow`; `card_rough_le` holds for all `w > 0`.
+* Item 3: in the step, `p` divides `p n'` and the double counting is `sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow`; the bound on the number of prime factors `> z` is a private lemma.
+* Item 4: Rankin's weight is built as a monoid homomorphism `ℕ →* ℝ` (private `rankinWeight`), and Mathlib's Euler product over `primesBelow (N + 1)` is used; `(1-u)⁻¹ ≤ 1 + 2u ≤ e^{2u}`.
+* Item 5: the exponent vector is indexed by `Fin w`, `i ↦ v_{i+1}(k)`.
