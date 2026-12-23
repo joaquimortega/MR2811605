@@ -410,7 +410,7 @@ theorem exists_choose_rpow_le_pow_mul_sidonConst :
     exact_mod_cast Nat.choose_pos (by omega)
   have hl0 : 0 ≤ Real.log (35 * m) := Real.log_nonneg (by linarith)
   have hS0 := sidonConst_nonneg m n
-  obtain ⟨Q, hQ, hQcard, hQc, hQn⟩ := exists_unimodular_supNorm_le hm1
+  obtain ⟨Q, hQ, hQcard, hQc, hQn⟩ := exists_unimodular_supNorm_le (n := n) hm1
   rw [← hD] at hQn
   have hsum : coeffSum Q = D := by
     rw [coeffSum, sum_congr rfl hQc, sum_const, nsmul_eq_mul, mul_one, hQcard]
@@ -515,7 +515,7 @@ theorem exists_mul_supNorm_lt_of_lt {m : ℕ} (hm : 1 ≤ m) {q : ℝ} (hq : 0 <
   have hD0 : 0 < D := by
     rw [hD]
     exact_mod_cast Nat.choose_pos (by omega)
-  obtain ⟨Q, hQ, hQcard, hQc, hQn⟩ := exists_unimodular_supNorm_le hm
+  obtain ⟨Q, hQ, hQcard, hQc, hQn⟩ := exists_unimodular_supNorm_le (n := n) hm
   rw [← hD] at hQn
   have hsum : ∑ α ∈ Q.support, ‖Q.coeff α‖ ^ q = D := by
     rw [sum_congr rfl fun α hα ↦ by rw [hQc α hα, Real.one_rpow], sum_const, nsmul_eq_mul, mul_one,
