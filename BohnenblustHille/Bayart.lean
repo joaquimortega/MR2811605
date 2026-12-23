@@ -8,15 +8,21 @@ module
 public import BohnenblustHille.HardyLittlewood
 public import BohnenblustHille.Polydisc
 public import TauCeti.MeasureTheory.Integral.Circle.Haar
+public import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Bayart's inequality
 
-Lemma 2 of the paper (F. Bayart, *Hardy spaces of Dirichlet series and their composition
-operators*, Theorem 9): on `m`-homogeneous polynomials the norm of `L²(𝕋ⁿ)` is at most `2^{m/2}`
-times the norm of `L¹(𝕋ⁿ)`. The proof is the one indicated in the paper after the lemma: the
+Lemma 2 of A. Defant, L. Frerick, J. Ortega-Cerdà, M. Ounaïes and K. Seip, *The Bohnenblust–Hille
+inequality for homogeneous polynomials is hypercontractive*, Ann. of Math. (2) **174** (2011),
+485–497 (F. Bayart, *Hardy spaces of Dirichlet series and their composition operators*,
+Theorem 9): on `m`-homogeneous polynomials the norm of `L²(𝕋ⁿ)` is at most `2^{m/2}` times the
+norm of `L¹(𝕋ⁿ)` (`bayart`). The proof is the one indicated in the paper after the lemma: the
 inequality of Hardy and Littlewood with the best constant (Mateljević, Vukotić) in one variable,
 and iteration over the variables with Minkowski's inequality.
+
+The form used in the applications is `sum_sqrt_sum_sq_norm_coeff_le`, for a finite family of
+`m`-homogeneous polynomials whose linear combinations with unimodular coefficients are bounded.
 -/
 
 open MvPolynomial MeasureTheory
@@ -45,15 +51,8 @@ private theorem integral_comp_toCircle (f : ℂ → ℝ) :
   rw [← h, AddCircle.volume_eq_smul_haarAddCircle]
   simp
 
-/-- Continuous functions on a compact space are integrable for a finite measure. -/
-private theorem integrable_of_continuous {X E : Type*} [TopologicalSpace X] [CompactSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E]
-    [SecondCountableTopologyEither X E] {μ : Measure X} [IsFiniteMeasure μ] {f : X → E}
-    (hf : Continuous f) : Integrable f μ :=
-  hf.integrable_of_hasCompactSupport (.of_compactSpace _)
-
 /-- One variable: `∑ |a_k|² 2^{-k} ≤ ‖p‖²_{L¹(𝕋)}`. -/
-private theorem one_var {N : ℕ} (a : Fin N → ℂ) :
+private theorem sum_sq_norm_div_two_pow_le {N : ℕ} (a : Fin N → ℂ) :
     ∑ k, ‖a k‖ ^ 2 / 2 ^ (k : ℕ) ≤
       (∫ t : UnitAddCircle, ‖∑ k, a k * (t.toCircle : ℂ) ^ (k : ℕ)‖) ^ 2 := by
   let p : Polynomial ℂ := ∑ k, Polynomial.C (a k) * Polynomial.X ^ (k : ℕ)
@@ -97,7 +96,7 @@ private theorem contraction (N n : ℕ) (c : (Fin n → Fin N) → ℂ) :
       ring
     have happ (α') : (∫ w, u w) α' = (√(W α'))⁻¹ * ∫ w, ‖q w α'‖ := by
       have := (EuclideanSpace.proj (𝕜 := ℝ) α').integral_comp_comm
-        (integrable_of_continuous (μ := volume) hu)
+        (hu.integrable_of_compactSpace (μ := volume))
       rw [← integral_const_mul]
       exact this.symm
     -- one variable, for each `α'`, and Minkowski
@@ -108,7 +107,7 @@ private theorem contraction (N n : ℕ) (c : (Fin n → Fin N) → ℂ) :
       refine Finset.sum_le_sum fun α' _ ↦ ?_
       rw [happ, Real.norm_eq_abs, sq_abs, mul_pow, inv_pow, Real.sq_sqrt (hW α').le]
       refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left
-        (one_var fun k ↦ c (Fin.cons k α')) (inv_nonneg.2 (hW α').le))
+        (sum_sq_norm_div_two_pow_le fun k ↦ c (Fin.cons k α')) (inv_nonneg.2 (hW α').le))
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       change ‖c (Fin.cons k α')‖ ^ 2 / 2 ^ (∑ i, ((Fin.cons k α' : Fin (n + 1) → Fin N) i : ℕ)) = _
@@ -134,10 +133,10 @@ private theorem contraction (N n : ℕ) (c : (Fin n → Fin N) → ℂ) :
         ((Fin.cons k α' : Fin (n + 1) → Fin N) i : ℕ) = _
       rw [Fin.prod_univ_succ]
       simp [Fin.tail, mul_assoc]
-    rw [h2, Measure.volume_eq_prod, integral_prod _ (integrable_of_continuous hΦ)]
+    rw [h2, Measure.volume_eq_prod, integral_prod _ hΦ.integrable_of_compactSpace]
     refine h1.trans ((norm_integral_le_integral_norm _).trans ?_)
-    refine integral_mono (integrable_of_continuous hu.norm)
-      (integrable_of_continuous (μ := volume) hΦ).integral_prod_left fun w ↦ ?_
+    refine integral_mono hu.norm.integrable_of_compactSpace
+      (hΦ.integrable_of_compactSpace (μ := volume)).integral_prod_left fun w ↦ ?_
     change ‖u w‖ ≤ _
     rw [hnorm]
     exact ih (q w)
@@ -148,7 +147,6 @@ variable {σ : Type*} [Fintype σ]
 theorem sqrt_sum_sq_norm_coeff_div_two_pow_le (P : MvPolynomial σ ℂ) :
     √(∑ α ∈ P.support, ‖P.coeff α‖ ^ 2 / 2 ^ α.degree) ≤
       ∫ x : UnitAddTorus σ, ‖eval (torusPoint x) P‖ := by
-  classical
   let e : Fin (Fintype.card σ) ≃ σ := (Fintype.equivFin σ).symm
   obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ α ∈ P.support, ∀ i, α i < N :=
     ⟨P.totalDegree + 1, fun α hα i ↦ Nat.lt_succ_of_le
@@ -194,13 +192,42 @@ theorem bayart {P : MvPolynomial σ ℂ} {m : ℕ} (hP : P.IsHomogeneous m) :
       (∑ α ∈ P.support, ‖P.coeff α‖ ^ 2) / 2 ^ m := by
     rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun α hα ↦ ?_
-    have : α.degree = m := by
-      rw [← hP (MvPolynomial.mem_support_iff.1 hα)]
-      exact DFunLike.congr_fun Finsupp.degree_eq_weight_one α
-    rw [this]
+    rw [show α.degree = m from (hP.degree_eq_sum_deg_support hα).symm]
   rw [h, Real.sqrt_div' _ (by positivity), Real.sqrt_eq_rpow (2 ^ m), Real.sqrt_eq_rpow 2,
     ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num),
     ← Real.rpow_mul (by norm_num), mul_comm (m : ℝ)]
   field_simp
+
+omit [Fintype σ] in
+/-- **Lemma 2** for a finite family `(Q_a)` of `m`-homogeneous polynomials: if `|∑ λ_a Q_a| ≤ M`
+on the torus for all unimodular `λ_a`, then the sum of the `ℓ²` norms of the coefficients of the
+`Q_a` is at most `(√2)^m M`. -/
+theorem sum_sqrt_sum_sq_norm_coeff_le [Finite σ] {ι : Type*} [Fintype ι] {m : ℕ}
+    {Q : ι → MvPolynomial σ ℂ}
+    (hQ : ∀ a, (Q a).IsHomogeneous m) {M : ℝ}
+    (hM : ∀ (x : UnitAddTorus σ) (l : ι → ℂ), (∀ a, ‖l a‖ = 1) →
+      ‖∑ a, l a * eval (torusPoint x) (Q a)‖ ≤ M) :
+    ∑ a, √(∑ α ∈ (Q a).support, ‖(Q a).coeff α‖ ^ 2) ≤ √2 ^ m * M := by
+  cases nonempty_fintype σ
+  have hcont (a : ι) : Continuous fun x : UnitAddTorus σ ↦ ‖eval (torusPoint x) (Q a)‖ :=
+    ((continuous_eval _).comp continuous_torusPoint).norm
+  have hint (a : ι) : Integrable fun x : UnitAddTorus σ ↦ ‖eval (torusPoint x) (Q a)‖ :=
+    (hcont a).integrable_of_compactSpace
+  -- at each point of the torus, choose the phases
+  have h (x : UnitAddTorus σ) : ∑ a, ‖eval (torusPoint x) (Q a)‖ ≤ M := by
+    choose l hl hl' using fun a ↦ RCLike.exists_norm_eq_mul_self (K := ℂ)
+      (eval (torusPoint x) (Q a))
+    have h1 := hM x l hl
+    simp_rw [← hl'] at h1
+    rw [← RCLike.ofReal_sum, RCLike.norm_ofReal] at h1
+    exact (le_abs_self _).trans h1
+  calc _ ≤ ∑ a, √2 ^ m * ∫ x : UnitAddTorus σ, ‖eval (torusPoint x) (Q a)‖ :=
+        Finset.sum_le_sum fun a _ ↦ bayart (hQ a)
+    _ = √2 ^ m * ∫ x : UnitAddTorus σ, ∑ a, ‖eval (torusPoint x) (Q a)‖ := by
+        rw [← Finset.mul_sum, integral_finsetSum _ fun a _ ↦ hint a]
+    _ ≤ √2 ^ m * ∫ _x : UnitAddTorus σ, M :=
+        mul_le_mul_of_nonneg_left (integral_mono (integrable_finsetSum _ fun a _ ↦ hint a)
+          (integrable_const _) h) (by positivity)
+    _ = _ := by simp
 
 end BohnenblustHille

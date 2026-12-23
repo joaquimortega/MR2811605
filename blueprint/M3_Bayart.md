@@ -34,3 +34,6 @@ The argument is right, but these steps are not explained and each is work for an
 * `HardyLittlewood.lean` exports one statement, `sum_sq_norm_coeff_div_le_circleAverage_sq` (the first `N` coefficients, both sides squared). The frozen
   `sqrt_sum_sq_norm_coeff_div_le_circleAverage` in `Bayart.lean` is deduced from it, and Step B uses it directly.
 * Step C is proved for families of coefficients `(Fin n → Fin N) → ℂ` (private `contraction`) and then transported to `MvPolynomial σ ℂ` along `Fintype.equivFin σ`.
+* At fixed `r < 1` the two estimates are `circleAverage_sq_le` and `norm_coeff_mul_sub_le`.
+* `sum_sqrt_sum_sq_norm_coeff_le` (Lemma 2 for a finite family of `m`-homogeneous `Q_a` with `|∑ λ_a Q_a| ≤ M` on the torus for unimodular `λ`) contains the choice of phases and the
+  exchange of sum and integral that M4 uses twice.

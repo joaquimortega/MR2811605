@@ -7,12 +7,20 @@ module
 
 public import BohnenblustHille.Defs
 public import TauCeti.Analysis.Fourier.Kronecker
+public import TauCeti.MeasureTheory.Integral.ContinuousMap
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Polynomials on the polydisc
 
-Basic facts on the norm `‖P‖_∞` (`supNorm`): it is attained on the torus, and it does not increase
-when a polynomial is replaced by one of its (weighted) homogeneous components.
+Basic facts on the norm `‖P‖_∞` (`supNorm`) of A. Defant, L. Frerick, J. Ortega-Cerdà,
+M. Ounaïes and K. Seip, *The Bohnenblust–Hille inequality for homogeneous polynomials is
+hypercontractive*, Ann. of Math. (2) **174** (2011), 485–497.
+
+The norm is the supremum over the closed polydisc (by continuity) and it is attained on the torus
+(by the maximum principle in one variable, applied to one variable after another). It does not
+increase when a polynomial is replaced by one of its (weighted) homogeneous components (average
+over roots of unity). Parseval's identity on the torus gives `∑ |a_α|² ≤ ‖P‖_∞²`.
 -/
 
 open MvPolynomial MeasureTheory
@@ -20,9 +28,6 @@ open MvPolynomial MeasureTheory
 @[expose] public noncomputable section
 
 namespace BohnenblustHille
-
-/-- The measure of the circle `ℝ/ℤ` is `1`. -/
-instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) := ⟨by simp⟩
 
 variable {σ : Type*}
 
@@ -54,22 +59,18 @@ theorem bddAbove_range_norm_eval (P : MvPolynomial σ ℂ) :
   rintro _ ⟨z, rfl⟩
   exact norm_eval_le_coeffSum P fun i ↦ (z.property i).le
 
+/-- The norm `‖P‖_∞` is nonnegative. -/
 theorem supNorm_nonneg (P : MvPolynomial σ ℂ) : 0 ≤ supNorm P :=
   Real.iSup_nonneg fun _ ↦ norm_nonneg _
 
 /-- `|P(z)| ≤ ‖P‖_∞` on the closed polydisc. -/
 theorem norm_eval_le_supNorm (P : MvPolynomial σ ℂ) {z : σ → ℂ} (hz : ∀ i, ‖z i‖ ≤ 1) :
     ‖eval z P‖ ≤ supNorm P := by
-  have hc : Continuous fun r : ℝ ↦ ‖eval (fun i ↦ (r : ℂ) * z i) P‖ :=
-    ((continuous_eval P).comp (by fun_prop)).norm
-  have h : Filter.Tendsto (fun r : ℝ ↦ ‖eval (fun i ↦ (r : ℂ) * z i) P‖)
-      (nhdsWithin 1 (Set.Iio 1)) (nhds ‖eval z P‖) := by
-    simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
-  refine le_of_tendsto h ?_
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds zero_lt_one)] with r h1 h0
-  refine le_ciSup (bddAbove_range_norm_eval P) (⟨_, fun i ↦ ?_⟩ : polydisc σ)
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (le_of_lt h0)]
-  exact (mul_le_of_le_one_right (le_of_lt h0) (hz i)).trans_lt h1
+  have h : ∀ w ∈ Set.univ.pi (fun _ : σ ↦ Metric.ball (0 : ℂ) 1), ‖eval w P‖ ≤ supNorm P :=
+    fun w hw ↦ le_ciSup (bddAbove_range_norm_eval P)
+      (⟨w, fun i ↦ mem_ball_zero_iff.1 (hw i (Set.mem_univ i))⟩ : polydisc σ)
+  refine le_on_closure h (continuous_eval P).norm.continuousOn continuousOn_const ?_
+  simpa [closure_pi_set, closure_ball] using hz
 
 private instance : Nonempty (polydisc σ) := ⟨⟨0, fun i ↦ by simp⟩⟩
 
@@ -123,18 +124,6 @@ theorem exists_torus_norm_eval_eq_supNorm (P : MvPolynomial σ ℂ) :
   exact ⟨z, hz', le_antisymm (norm_eval_le_supNorm P fun i ↦ (hz' i).le)
     (supNorm_le_of_forall_torus P fun w hw ↦ hmax (fun i _ ↦ by simpa using hw i))⟩
 
-/-- `P(c z) = c ^ m P(z)` if `P` is `m`-homogeneous. -/
-private lemma eval_mul_of_isHomogeneous {P : MvPolynomial σ ℂ} {m : ℕ} (hP : P.IsHomogeneous m)
-    (c : ℂ)
-    (z : σ → ℂ) : eval (fun i ↦ c * z i) P = c ^ m * eval z P := by
-  rw [eval_eq, eval_eq, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun α hα ↦ ?_
-  have : α.sum (fun _ e ↦ e) = m := by
-    rw [← hP (mem_support_iff.1 hα)]; exact DFunLike.congr_fun Finsupp.degree_eq_weight_one α
-  rw [← this, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum]
-  simp_rw [mul_pow, Finset.prod_mul_distrib]
-  ring
-
 /-- For a homogeneous polynomial of positive degree, `‖P‖_∞` is a value of `P` on the torus. -/
 theorem exists_torus_eval_eq_supNorm {P : MvPolynomial σ ℂ} {m : ℕ} (hm : m ≠ 0)
     (hP : P.IsHomogeneous m) :
@@ -145,7 +134,8 @@ theorem exists_torus_eval_eq_supNorm {P : MvPolynomial σ ℂ} {m : ℕ} (hm : m
   have hc1 : ‖c‖ = 1 := by
     rw [← pow_eq_one_iff_of_nonneg (norm_nonneg c) hm, ← norm_pow, hc, hu]
   refine ⟨fun i ↦ c * z i, fun i ↦ by rw [norm_mul, hc1, hz, one_mul], ?_⟩
-  rw [eval_mul_of_isHomogeneous hP, hc, ← hz']
+  change eval (c • z) P = _
+  rw [hP.eval_smul, hc, ← hz']
   exact hu'.symm
 
 /-- `‖P‖_∞ ≤ ∑ |a_α|`. -/
@@ -155,7 +145,6 @@ theorem supNorm_le_coeffSum (P : MvPolynomial σ ℂ) : supNorm P ≤ coeffSum P
 /-- The weighted homogeneous components of `P` have norm at most `‖P‖_∞`. -/
 theorem supNorm_weightedHomogeneousComponent_le (P : MvPolynomial σ ℂ) (w : σ → ℕ) (c : ℕ) :
     supNorm (weightedHomogeneousComponent w c P) ≤ supNorm P := by
-  classical
   -- an order larger than all the weights and than `c`
   let M : ℕ := P.support.sup (Finsupp.weight w) + c + 1
   have hM : 0 < M := Nat.succ_pos _
@@ -223,9 +212,9 @@ theorem supNorm_homogeneousComponent_le (P : MvPolynomial σ ℂ) (m : ℕ) :
 theorem norm_eval_le_pow_mul_supNorm {P : MvPolynomial σ ℂ} {m : ℕ} (hP : P.IsHomogeneous m)
     {r : ℝ} (hr : 0 < r) {z : σ → ℂ} (hz : ∀ i, ‖z i‖ ≤ r) :
     ‖eval z P‖ ≤ r ^ m * supNorm P := by
-  have h : z = fun i ↦ (r : ℂ) * (z i / r) := by
-    ext i; rw [mul_div_cancel₀]; exact_mod_cast hr.ne'
-  rw [h, eval_mul_of_isHomogeneous hP, norm_mul, norm_pow, Complex.norm_real,
+  have h : z = (r : ℂ) • fun i ↦ z i / r := by
+    ext i; rw [Pi.smul_apply, smul_eq_mul, mul_div_cancel₀]; exact_mod_cast hr.ne'
+  rw [h, hP.eval_smul, norm_mul, norm_pow, Complex.norm_real,
     Real.norm_of_nonneg hr.le]
   gcongr
   refine norm_eval_le_supNorm P fun i ↦ ?_
@@ -237,7 +226,6 @@ end Norm
 /-- **Parseval's identity** on the torus. -/
 theorem sum_sq_norm_coeff_eq_integral [Fintype σ] (P : MvPolynomial σ ℂ) :
     ∑ α ∈ P.support, ‖P.coeff α‖ ^ 2 = ∫ x : UnitAddTorus σ, ‖eval (torusPoint x) P‖ ^ 2 := by
-  classical
   let e : (σ →₀ ℕ) → σ → ℤ := fun α i ↦ α i
   have he : Function.Injective e := fun α β h ↦ Finsupp.ext fun i ↦ by
     simpa [e] using congrFun h i
@@ -253,8 +241,7 @@ theorem sum_sq_norm_coeff_eq_integral [Fintype σ] (P : MvPolynomial σ ℂ) :
     refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
     rw [sub_eq_add_neg, UnitAddTorus.mFourier_add, UnitAddTorus.mFourier_neg, map_mul]
     ring
-  have hint (f : C(UnitAddTorus σ, ℂ)) : MeasureTheory.Integrable f :=
-    f.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hint (f : C(UnitAddTorus σ, ℂ)) : MeasureTheory.Integrable f := f.integrable _
   apply Complex.ofReal_injective
   rw [← integral_complex_ofReal]
   simp_rw [hsq]
@@ -273,8 +260,8 @@ theorem sum_sq_norm_coeff_le_supNorm_sq [Finite σ] (P : MvPolynomial σ ℂ) :
   cases nonempty_fintype σ
   rw [sum_sq_norm_coeff_eq_integral]
   have hc : Continuous fun x : UnitAddTorus σ ↦ ‖eval (torusPoint x) P‖ ^ 2 :=
-    ((continuous_eval P).comp (by unfold torusPoint; fun_prop)).norm.pow 2
-  refine (MeasureTheory.integral_mono (hc.integrable_of_hasCompactSupport (.of_compactSpace _))
+    ((continuous_eval P).comp continuous_torusPoint).norm.pow 2
+  refine (MeasureTheory.integral_mono hc.integrable_of_compactSpace
     (MeasureTheory.integrable_const (supNorm P ^ 2)) fun x ↦ ?_).trans (by simp)
   exact pow_le_pow_left₀ (norm_nonneg _)
     (norm_eval_le_supNorm P fun i ↦ (norm_torusPoint x i).le) 2
@@ -287,6 +274,7 @@ theorem norm_coeff_le_supNorm [Finite σ] (P : MvPolynomial σ ℂ) (α : σ →
       (fun _ _ ↦ sq_nonneg _) h).trans (sum_sq_norm_coeff_le_supNorm_sq P)) (supNorm_nonneg P)
   · rw [notMem_support_iff.1 h, norm_zero]; exact supNorm_nonneg P
 
+/-- The norm `‖P‖_∞` vanishes only for `P = 0`. -/
 theorem supNorm_eq_zero_iff [Finite σ] (P : MvPolynomial σ ℂ) : supNorm P = 0 ↔ P = 0 := by
   refine ⟨fun h ↦ MvPolynomial.ext _ _ fun α ↦ ?_, fun h ↦ ?_⟩
   · have := norm_coeff_le_supNorm P α
@@ -297,13 +285,11 @@ theorem supNorm_eq_zero_iff [Finite σ] (P : MvPolynomial σ ℂ) : supNorm P = 
 /-- An `m`-homogeneous polynomial in `n` variables has at most `binom(n+m-1, m)` monomials. -/
 theorem card_support_le_choose {n m : ℕ} {P : MvPolynomial (Fin n) ℂ} (hP : P.IsHomogeneous m) :
     P.support.card ≤ (n + m - 1).choose m := by
-  classical
   have hsub : P.support ⊆ (Finset.univ : Finset (Fin n)).finsuppAntidiag m := fun s hs ↦ by
     rw [Finset.mem_finsuppAntidiag]
     refine ⟨?_, Finset.subset_univ _⟩
     rw [← Finsupp.sum_fintype s (fun _ c ↦ c) (fun _ ↦ rfl)]
-    simpa only [Finsupp.weight_apply, Pi.one_apply, smul_eq_mul, mul_one] using
-      hP (mem_support_iff.1 hs)
+    exact (hP.degree_eq_sum_deg_support hs).symm
   simpa [Finset.card_finsuppAntidiag_nat_eq_choose] using Finset.card_le_card hsub
 
 end BohnenblustHille

@@ -22,4 +22,6 @@ I checked the arithmetic in detail: `u p_{m-1} + 2v = p_m` and `u + v = 1` with 
 - The index split off in the induction is the first one (`Fin.cons`), not the last.
 - Both Hölder steps are one lemma, `∑_j ∏_i f_ij^{w_i} ≤ ∏_i (∑_j f_ij)^{w_i}` with `∑ w_i = 1`, proved by weighted AM–GM.
 - Lemma 1 holds also for m = 0, so there is no hypothesis on m.
-- `sum_insertNth` (separation of the k-th index in a sum) is public in `Blei.lean`, which both users in M4 import.
+- `sum_insertNth` (separation of the k-th index in a sum) and `sum_filter_apply_eq` (the sum over the indices with `i_k = a`) are public in `Blei.lean`, which both users in M4 import.
+- The induction is split into the interpolation step (`sum_rpow_le_interpolate`), the bound for a fixed first index (`sum_rpow_le_of_blei`) and Minkowski (`sum_sq_factor_le`).
+- `blei_le_of_forall_sum_le` is the form used in M4: if all `m ≥ 1` factors are at most `K`, so is the left side.

@@ -12,7 +12,15 @@ public import TauCeti.GroupTheory.Perm.FiberSubgroup
 /-!
 # The symmetric multilinear form of a homogeneous polynomial
 
-Section 2 of the paper: index sets, polarization, and the inequality (13) of L. A. Harris.
+Section 2 of A. Defant, L. Frerick, J. Ortega-Cerdà, M. Ounaïes and K. Seip, *The
+Bohnenblust–Hille inequality for homogeneous polynomials is hypercontractive*, Ann. of Math. (2)
+**174** (2011), 485–497: index sets, the symmetric `m`-linear form `B` of an `m`-homogeneous
+polynomial `P` (`polarForm`), and the inequality (13) of L. A. Harris (`harris`).
+
+Sums over the monomials are rewritten as sums over the indices (`sum_support_eq_sum_index`), from
+which `B(z, …, z) = P(z)` follows. For (13), the polynomial `t ↦ P(∑ r_j t_j z⁽ʲ⁾)` with the
+weights `r_j = m_j / m` is bounded by `‖P‖_∞` on the torus, and the wanted value of `B` is read
+from one of its coefficients.
 -/
 
 open MvPolynomial
@@ -34,6 +42,7 @@ private instance finite_class (i : Fin m → σ) :
     Finite {j : Fin m → σ // ∃ τ : Equiv.Perm (Fin m), i ∘ τ = j} :=
   Set.finite_range (fun τ : Equiv.Perm (Fin m) ↦ i ∘ τ)
 
+/-- The number `|i|` of rearrangements of an index is positive. -/
 theorem classCard_pos (i : Fin m → σ) : 0 < classCard i :=
   haveI : Nonempty {j : Fin m → σ // ∃ τ : Equiv.Perm (Fin m), i ∘ τ = j} := ⟨⟨i, 1, rfl⟩⟩
   Nat.card_pos
@@ -119,7 +128,6 @@ private lemma exists_indexExponent_eq {α : σ →₀ ℕ} (h : α.degree = m) :
 theorem card_fiber [Fintype σ] [DecidableEq σ] (i : Fin m → σ) :
     (Finset.univ.filter fun j : Fin m → σ ↦ indexExponent j = indexExponent i).card =
       classCard i := by
-  classical
   rw [classCard, Nat.card_eq_fintype_card, Fintype.card_subtype]
   congr 1
   ext j
@@ -136,8 +144,7 @@ theorem sum_support_eq_sum_index [Fintype σ] {P : MvPolynomial σ ℂ} (hP : P.
   have hfib (α : σ →₀ ℕ) (hα : α ∈ P.support) :
       ∑ i : Fin m → σ with indexExponent i = α, (classCard i : ℝ)⁻¹ • F (indexExponent i) =
         F α := by
-    have hd : α.degree = m := by
-      rw [← hP (mem_support_iff.1 hα), Finsupp.degree_eq_weight_one]; rfl
+    have hd : α.degree = m := (hP.degree_eq_sum_deg_support hα).symm
     obtain ⟨i, rfl⟩ := exists_indexExponent_eq hd
     rw [Finset.sum_congr rfl (g := fun _ ↦ (classCard i : ℝ)⁻¹ • F (indexExponent i))
       fun j hj ↦ by rw [classCard_congr (Finset.mem_filter.1 hj).2, (Finset.mem_filter.1 hj).2],
@@ -185,7 +192,6 @@ theorem harris [Fintype σ] {P : MvPolynomial σ ℂ} (hP : P.IsHomogeneous m) {
     (z : Fin k → σ → ℂ) (hz : ∀ j i, ‖z j i‖ ≤ 1) :
     ‖polarForm P (fun l ↦ z (g l))‖ ≤
       (∏ j, ((μ j)! : ℝ) / (μ j : ℝ) ^ μ j) * ((m : ℝ) ^ m / (m ! : ℝ)) * supNorm P := by
-  classical
   -- the weights
   have hsum : ∑ j, μ j = m := by
     simp_rw [hμ]
@@ -258,7 +264,6 @@ theorem norm_polarForm_update_le [Fintype σ] {P : MvPolynomial σ ℂ}
     (hw : ∀ i, ‖w i‖ ≤ 1) :
     ‖polarForm P (Function.update (fun _ : Fin m ↦ z) k w)‖ ≤
       (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * supNorm P := by
-  classical
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by have := k.isLt; omega⟩
   have h := harris hP (k := 2) (fun l ↦ if l = k then 1 else 0) ![n, 1] ?_ ![z, w] ?_
   · have he : (fun l ↦ ![z, w] (if l = k then 1 else 0)) =

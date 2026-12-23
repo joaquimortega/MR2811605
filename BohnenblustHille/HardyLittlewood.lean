@@ -10,7 +10,11 @@ public import BohnenblustHille.Defs
 /-!
 # The inequality of Hardy and Littlewood with the best constant
 
-`∑ |a_k|² / (k + 1) ≤ ‖p‖²_{L¹(𝕋)}` for a polynomial `p` (Carleman; Mateljević, Vukotić).
+`∑ |a_k|² / (k + 1) ≤ ‖p‖²_{L¹(𝕋)}` for a polynomial `p` (Carleman; Mateljević, Vukotić):
+`sum_sq_norm_coeff_div_le_circleAverage_sq`. It is the one-variable input of the proof of Bayart's
+inequality indicated after Lemma 2 in A. Defant, L. Frerick, J. Ortega-Cerdà, M. Ounaïes and
+K. Seip, *The Bohnenblust–Hille inequality for homogeneous polynomials is hypercontractive*, Ann.
+of Math. (2) **174** (2011), 485–497.
 
 The polynomial is factored, one root at a time, as `p = g h` on the unit disc, with `g`, `h`
 holomorphic, `|g|², |h|² ≤ |F|` for a polynomial `F` with `|F| = |p|` on the circle. On a circle of
@@ -44,18 +48,16 @@ private theorem HasFactor.mul {p q : ℂ[X]} (hp : HasFactor p) (hq : HasFactor 
   · rw [eval_mul, norm_mul, norm_mul, mul_pow]
     gcongr
 
-/-- The principal square root squares to the number. -/
-private theorem cpow_half_sq (w : ℂ) : (w ^ (1 / 2 : ℂ)) ^ 2 = w := by
-  rw [← Complex.cpow_nat_mul]; norm_num
-
 /-- Constants have a factorization. -/
 private theorem hasFactor_C (c : ℂ) : HasFactor (C c) :=
-  ⟨C c, fun _ ↦ c ^ (1 / 2 : ℂ), fun _ ↦ c ^ (1 / 2 : ℂ), by fun_prop, by fun_prop, fun z _ ↦
-    ⟨by rw [eval_C, ← sq, cpow_half_sq], by rw [← norm_pow, cpow_half_sq, eval_C],
-      by rw [← norm_pow, cpow_half_sq, eval_C]⟩, fun _ _ ↦ rfl⟩
+  ⟨C c, fun _ ↦ c ^ (2⁻¹ : ℂ), fun _ ↦ c ^ (2⁻¹ : ℂ), by fun_prop, by fun_prop, fun z _ ↦
+    ⟨by rw [eval_C, ← sq, Complex.cpow_ofNat_inv_pow],
+      by rw [← norm_pow, Complex.cpow_ofNat_inv_pow, eval_C],
+      by rw [← norm_pow, Complex.cpow_ofNat_inv_pow, eval_C]⟩, fun _ _ ↦ rfl⟩
 
 /-- `Re (1 - d z) > 0` for `‖d‖ ≤ 1` and `z` in the unit disc. -/
-private theorem re_pos {d z : ℂ} (hd : ‖d‖ ≤ 1) (hz : z ∈ ball (0 : ℂ) 1) : 0 < (1 - d * z).re := by
+private theorem re_one_sub_mul_pos {d z : ℂ} (hd : ‖d‖ ≤ 1) (hz : z ∈ ball (0 : ℂ) 1) :
+    0 < (1 - d * z).re := by
   have h1 : ‖d * z‖ < 1 := by
     rw [norm_mul]
     exact (mul_le_of_le_one_left (norm_nonneg _) hd).trans_lt (mem_ball_zero_iff.1 hz)
@@ -65,9 +67,9 @@ private theorem re_pos {d z : ℂ} (hd : ‖d‖ ≤ 1) (hz : z ∈ ball (0 : �
 
 /-- The principal square root of `1 - d z` is holomorphic in the unit disc. -/
 private theorem differentiableOn_root {d : ℂ} (hd : ‖d‖ ≤ 1) :
-    DifferentiableOn ℂ (fun z ↦ (1 - d * z) ^ (1 / 2 : ℂ)) (ball 0 1) := fun z hz ↦
+    DifferentiableOn ℂ (fun z ↦ (1 - d * z) ^ (2⁻¹ : ℂ)) (ball 0 1) := fun z hz ↦
   (DifferentiableAt.cpow_const (f := fun z ↦ 1 - d * z) (by fun_prop)
-    (Or.inl (re_pos hd hz))).differentiableWithinAt
+    (Or.inl (re_one_sub_mul_pos hd hz))).differentiableWithinAt
 
 /-- Linear polynomials have a factorization. -/
 private theorem hasFactor_X_sub_C (a : ℂ) : HasFactor (X - C a) := by
@@ -81,10 +83,10 @@ private theorem hasFactor_X_sub_C (a : ℂ) : HasFactor (X - C a) := by
         Complex.one_re, Complex.one_im]
       ring
     have hne {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : 1 - d * z ≠ 0 := fun h ↦ by
-      have := re_pos hd1 hz
+      have := re_one_sub_mul_pos hd1 hz
       rw [h] at this; simp at this
-    refine ⟨1 - C d * X, fun z ↦ (z - a) / (1 - d * z) * (1 - d * z) ^ (1 / 2 : ℂ),
-      fun z ↦ (1 - d * z) ^ (1 / 2 : ℂ), ?_, differentiableOn_root hd1, fun z hz ↦ ?_,
+    refine ⟨1 - C d * X, fun z ↦ (z - a) / (1 - d * z) * (1 - d * z) ^ (2⁻¹ : ℂ),
+      fun z ↦ (1 - d * z) ^ (2⁻¹ : ℂ), ?_, differentiableOn_root hd1, fun z hz ↦ ?_,
       fun z hz ↦ ?_⟩
     · exact (DifferentiableOn.div (by fun_prop) (by fun_prop) fun z hz ↦ hne hz).mul
         (differentiableOn_root hd1)
@@ -96,19 +98,19 @@ private theorem hasFactor_X_sub_C (a : ℂ) : HasFactor (X - C a) := by
         nlinarith [hid z, mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)]
       have he : (1 - C d * X : ℂ[X]).eval z = 1 - d * z := by simp
       refine ⟨?_, ?_, ?_⟩
-      · rw [mul_assoc, ← sq, cpow_half_sq, div_mul_cancel₀ _ (hne hz)]; simp
-      · rw [he, norm_mul, mul_pow, ← norm_pow (_ ^ (1 / 2 : ℂ)), cpow_half_sq]
+      · rw [mul_assoc, ← sq, Complex.cpow_ofNat_inv_pow, div_mul_cancel₀ _ (hne hz)]; simp
+      · rw [he, norm_mul, mul_pow, ← norm_pow (_ ^ (2⁻¹ : ℂ)), Complex.cpow_ofNat_inv_pow]
         exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hle)
-      · rw [he, ← norm_pow, cpow_half_sq]
+      · rw [he, ← norm_pow, Complex.cpow_ofNat_inv_pow]
     · have := hid z
       rw [hz] at this
       simp only [eval_sub, eval_one, eval_mul, eval_C, eval_X]
       exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (by linarith)
   · have ha0 : a ≠ 0 := norm_pos_iff.1 (by linarith)
     have hd1 : ‖a⁻¹‖ ≤ 1 := by rw [norm_inv]; exact inv_le_one_of_one_le₀ ha
-    have h1 (z : ℂ) : ((-a) ^ (1 / 2 : ℂ) * (1 - a⁻¹ * z) ^ (1 / 2 : ℂ)) ^ 2 = z - a := by
-      rw [mul_pow, cpow_half_sq, cpow_half_sq]; field_simp; ring
-    have h2 : DifferentiableOn ℂ (fun z ↦ (-a) ^ (1 / 2 : ℂ) * (1 - a⁻¹ * z) ^ (1 / 2 : ℂ))
+    have h1 (z : ℂ) : ((-a) ^ (2⁻¹ : ℂ) * (1 - a⁻¹ * z) ^ (2⁻¹ : ℂ)) ^ 2 = z - a := by
+      rw [mul_pow, Complex.cpow_ofNat_inv_pow, Complex.cpow_ofNat_inv_pow]; field_simp; ring
+    have h2 : DifferentiableOn ℂ (fun z ↦ (-a) ^ (2⁻¹ : ℂ) * (1 - a⁻¹ * z) ^ (2⁻¹ : ℂ))
         (ball 0 1) := (differentiableOn_const _).mul (differentiableOn_root hd1)
     refine ⟨X - C a, _, _, h2, h2, fun z _ ↦ ⟨?_, ?_, ?_⟩, fun _ _ ↦ rfl⟩
     · rw [← sq, h1]; simp
@@ -215,6 +217,55 @@ private theorem norm_coeff_le_of_circle (q : ℂ[X]) {δ : ℝ} (h0 : 0 ≤ δ) 
     gcongr
   · rw [notMem_support_iff.1 hk, norm_zero]; exact h0
 
+/-- The quadratic mean of a polynomial `Q` which approximates `f(r ·)`, where
+`|f(r ·)|² ≤ |F(r ·)|` and `|f(r ·)| ≤ K`. -/
+private theorem circleAverage_sq_le {f : ℂ → ℂ} {F Q : ℂ[X]} {r δ K : ℝ} (hδ : 0 ≤ δ)
+    (hδ1 : δ ≤ 1) (hQ : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖Q.eval z - f (r * z)‖ < δ)
+    (hb : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖f (r * z)‖ ≤ K)
+    (hF : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖f (r * z)‖ ^ 2 ≤ ‖F.eval (r * z)‖) :
+    Real.circleAverage (fun z ↦ ‖Q.eval z‖ ^ 2) 0 1 ≤
+      Real.circleAverage (fun z ↦ ‖F.eval (r * z)‖) 0 1 + δ * (2 * K + 1) := by
+  have hc : Continuous fun z : ℂ ↦ ‖F.eval (r * z)‖ := by fun_prop
+  calc _ ≤ Real.circleAverage (fun z ↦ ‖F.eval (r * z)‖ + δ * (2 * K + 1)) 0 1 := by
+        refine Real.circleAverage_mono (circleIntegrable_of_continuous (by fun_prop) _)
+          (circleIntegrable_of_continuous (by fun_prop) _) fun z hz ↦ ?_
+        have hz1 : ‖z‖ ≤ 1 := by simpa using (mem_sphere_zero_iff_norm.1 hz).le
+        have e1 : ‖Q.eval z‖ ≤ ‖f (r * z)‖ + δ := by
+          linarith [norm_le_norm_add_norm_sub' (Q.eval z) (f (r * z)), hQ z hz1]
+        have e2 : ‖Q.eval z‖ ^ 2 ≤ (‖f (r * z)‖ + δ) ^ 2 := by gcongr
+        nlinarith [hb z hz1, hF z hz1, norm_nonneg (f (r * z)),
+          mul_le_mul_of_nonneg_left (hb z hz1) hδ, mul_le_mul_of_nonneg_left hδ1 hδ]
+    _ = _ := by
+        rw [Real.circleAverage_fun_add (circleIntegrable_of_continuous hc _)
+          (circleIntegrable_of_continuous continuous_const _), Real.circleAverage_const]
+
+/-- If `G`, `H` approximate `g(r ·)`, `h(r ·)` and `p = g h`, then the coefficients of `G H` are
+close to `p_k r^k`. -/
+private theorem norm_coeff_mul_sub_le {p G H : ℂ[X]} {g h : ℂ → ℂ} {r δ K : ℝ} (hδ : 0 ≤ δ)
+    (hδ1 : δ ≤ 1) (hp : ∀ z : ℂ, ‖z‖ ≤ 1 → p.eval (r * z) = g (r * z) * h (r * z))
+    (hgh : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖g (r * z)‖ ≤ K ∧ ‖h (r * z)‖ ≤ K)
+    (hG : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖G.eval z - g (r * z)‖ < δ)
+    (hH : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖H.eval z - h (r * z)‖ < δ) (k : ℕ) :
+    ‖(G * H).coeff k - p.coeff k * (r : ℂ) ^ k‖ ≤ δ * (2 * K + 1) := by
+  have hK : 0 ≤ K := (norm_nonneg _).trans (hgh 0 (by simp)).1
+  rw [← comp_C_mul_X_coeff, ← coeff_sub]
+  refine norm_coeff_le_of_circle _ (by positivity) (fun z hz ↦ ?_) k
+  have e1 := (hG z hz.le).le
+  have e2 := (hH z hz.le).le
+  have e3 := hgh z hz.le
+  have e4 : ‖H.eval z‖ ≤ K + 1 := by
+    linarith [norm_le_norm_add_norm_sub' (H.eval z) (h (r * z))]
+  have e5 : (G * H - p.comp (C (r : ℂ) * X)).eval z =
+      (G.eval z - g (r * z)) * H.eval z + g (r * z) * (H.eval z - h (r * z)) := by
+    rw [eval_sub, eval_mul, eval_comp, eval_mul, eval_C, eval_X, hp z hz.le]
+    ring
+  rw [e5]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_mul, norm_mul]
+  have f1 := mul_le_mul e1 e4 (norm_nonneg _) hδ
+  have f2 := mul_le_mul e3.1 e2 (norm_nonneg _) hK
+  linarith
+
 /-- The inequality for the coefficients `p_k r^k`, `r < 1`. -/
 private theorem sum_le_of_lt_one {p F : ℂ[X]} {g h : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1))
     (hh : DifferentiableOn ℂ h (ball 0 1))
@@ -243,25 +294,11 @@ private theorem sum_le_of_lt_one {p F : ℂ[X]} {g h : ℂ → ℂ} (hg : Differ
   have hδ0 : Filter.Tendsto δ Filter.atTop (nhds 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   choose G hG using fun n ↦ exists_poly_approx hg h0 h1 (hδ n)
   choose H hH using fun n ↦ exists_poly_approx hh h0 h1 (hδ n)
-  -- the mean of the squares
   have hsq {f : ℂ → ℂ} {Q : ℂ[X]} {n : ℕ} (hQ : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖Q.eval z - f (r * z)‖ < δ n)
       (hb : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖f (r * z)‖ ≤ K)
       (hF : ∀ z : ℂ, ‖z‖ ≤ 1 → ‖f (r * z)‖ ^ 2 ≤ ‖F.eval (r * z)‖) :
-      Real.circleAverage (fun z ↦ ‖Q.eval z‖ ^ 2) 0 1 ≤ A + δ n * (2 * K + 1) := by
-    have hc : Continuous fun z : ℂ ↦ ‖F.eval (r * z)‖ := by fun_prop
-    calc _ ≤ Real.circleAverage (fun z ↦ ‖F.eval (r * z)‖ + δ n * (2 * K + 1)) 0 1 := by
-          refine Real.circleAverage_mono (circleIntegrable_of_continuous (by fun_prop) _)
-            (circleIntegrable_of_continuous (by fun_prop) _) fun z hz ↦ ?_
-          have hz1 : ‖z‖ ≤ 1 := by simpa using (mem_sphere_zero_iff_norm.1 hz).le
-          have e1 : ‖Q.eval z‖ ≤ ‖f (r * z)‖ + δ n := by
-            linarith [norm_le_norm_add_norm_sub' (Q.eval z) (f (r * z)), hQ z hz1]
-          have e2 : ‖Q.eval z‖ ^ 2 ≤ (‖f (r * z)‖ + δ n) ^ 2 := by gcongr
-          nlinarith [hb z hz1, hF z hz1, hδ n, hδ1 n, norm_nonneg (f (r * z)),
-            mul_le_mul_of_nonneg_left (hb z hz1) (hδ n).le,
-            mul_le_mul_of_nonneg_left (hδ1 n) (hδ n).le]
-      _ = _ := by
-          rw [Real.circleAverage_fun_add (circleIntegrable_of_continuous hc _)
-            (circleIntegrable_of_continuous continuous_const _), Real.circleAverage_const, hA']
+      Real.circleAverage (fun z ↦ ‖Q.eval z‖ ^ 2) 0 1 ≤ A + δ n * (2 * K + 1) :=
+    hA' ▸ circleAverage_sq_le (hδ n).le (hδ1 n) hQ hb hF
   have hA0 : 0 ≤ A := Real.circleAverage_nonneg_of_nonneg fun _ _ ↦ norm_nonneg _
   have hfin (n) : ∑ k ∈ Finset.range N, ‖(G n * H n).coeff k‖ ^ 2 / ((k : ℝ) + 1) ≤
       (A + δ n * (2 * K + 1)) ^ 2 := by
@@ -274,27 +311,11 @@ private theorem sum_le_of_lt_one {p F : ℂ[X]} {g h : ℂ → ℂ} (hg : Differ
   have hcoeff (k) : Filter.Tendsto (fun n ↦ (G n * H n).coeff k) Filter.atTop
       (nhds (p.coeff k * (r : ℂ) ^ k)) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
+    refine squeeze_zero (fun _ ↦ norm_nonneg _)
+      (fun n ↦ norm_coeff_mul_sub_le (hδ n).le (hδ1 n) (fun z hz ↦ (hf _ (hrz hz)).1)
+        (fun _ hz ↦ hgh hz) (hG n) (hH n) k)
       (show Filter.Tendsto (fun n ↦ δ n * (2 * K + 1)) Filter.atTop (nhds 0) by
         simpa using hδ0.mul_const (2 * K + 1))
-    have := hδ n
-    rw [← comp_C_mul_X_coeff, ← coeff_sub]
-    refine norm_coeff_le_of_circle _ (by positivity) (fun z hz ↦ ?_) k
-    have e1 := (hG n z hz.le).le
-    have e2 := (hH n z hz.le).le
-    have e3 := hgh hz.le
-    have e4 : ‖(H n).eval z‖ ≤ K + 1 := by
-      linarith [norm_le_norm_add_norm_sub' ((H n).eval z) (h (r * z)), hδ1 n]
-    have e5 : (G n * H n - p.comp (C (r : ℂ) * X)).eval z =
-        ((G n).eval z - g (r * z)) * (H n).eval z + g (r * z) * ((H n).eval z - h (r * z)) := by
-      rw [eval_sub, eval_mul, eval_comp, eval_mul, eval_C, eval_X, (hf _ (hrz hz.le)).1]
-      ring
-    rw [e5]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_mul, norm_mul]
-    have f1 := mul_le_mul e1 e4 (norm_nonneg _) this.le
-    have f2 := mul_le_mul e3.1 e2 (norm_nonneg _) (by positivity)
-    linarith
   refine le_of_tendsto_of_tendsto' (tendsto_finsetSum _ fun k _ ↦
     ((hcoeff k).norm.pow 2).div_const _) (?_ : Filter.Tendsto _ _ (nhds (A ^ 2))) hfin
   simpa using ((hδ0.mul_const (2 * K + 1)).const_add A).pow 2

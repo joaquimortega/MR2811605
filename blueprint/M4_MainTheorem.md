@@ -24,3 +24,5 @@ Littlewood: m = 2, `Fin 2 → σ ≃ σ × σ`.
 - Corollary 1 uses `Real.rpow_sum_le_const_mul_sum_rpow` for the Hölder step, and is proved for m ≥ 1 as a private lemma, which also gives `S(1,n) = 1`.
 - (7) holds with C = 6, with `D ≤ n^m`; the case n = 1 needs no separate argument.
 - That `S(m,n)` belongs to its defining set is shown by `le_csInf` applied to `coeffSum P / supNorm P`, not by closedness.
+- (14) and the multilinear inequality both use `sum_sqrt_sum_sq_norm_coeff_le` (`Bayart.lean`) for the phases and the integral, and `blei_le_of_forall_sum_le` for the last step.
+- In the multilinear inequality the polynomials in the variables `(l, x)` are the private `formSlice`, with the monomials given by `indexExponent` of `Polar.lean`; the bound on the closed polydiscs is `le_on_closure`.

@@ -13,7 +13,15 @@ public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 /-!
 # The Bohnenblust–Hille inequality is hypercontractive
 
-Theorem 1 of the paper, Corollary 1 and the remarks on the Sidon constant `S(m, n)`.
+Theorem 1 of A. Defant, L. Frerick, J. Ortega-Cerdà, M. Ounaïes and K. Seip, *The
+Bohnenblust–Hille inequality for homogeneous polynomials is hypercontractive*, Ann. of Math. (2)
+**174** (2011), 485–497 (`theorem1`, and `bohnenblustHille` for any finite set of variables),
+Corollary 1 (`corollary1`) and the statements on the Sidon constant `S(m, n)`: (6), (7), (8) and
+its equality with the unconditional basis constant of the monomials.
+
+Theorem 1 follows from Blei's inequality (Lemma 1), applied to the family `|c_{[i]}| / |i|^{1/2}`,
+where each factor is estimated by (14), `sum_sqrt_sum_classCard_mul_le`; (14) follows from
+Bayart's inequality (Lemma 2) and the inequality (13) of Harris.
 -/
 
 open MvPolynomial
@@ -82,9 +90,8 @@ theorem sum_sqrt_sum_classCard_mul_le {σ : Type*} [Fintype σ] {m : ℕ} {P : M
         (classCard i : ℝ) * ‖polarCoeff P (k.insertNth (α := fun _ ↦ σ) a i)‖ ^ 2) ≤
       (1 + 1 / (m : ℝ)) ^ m * √2 ^ m * supNorm P := by
   have h1 (a : σ) : √(∑ i : Fin m → σ,
-        (classCard i : ℝ) * ‖polarCoeff P (k.insertNth (α := fun _ ↦ σ) a i)‖ ^ 2) ≤
-      √2 ^ m * ∫ x : UnitAddTorus σ, ‖eval (torusPoint x) (slice P k a)‖ := by
-    refine le_trans (le_of_eq ?_) (bayart (slice_isHomogeneous P k a))
+        (classCard i : ℝ) * ‖polarCoeff P (k.insertNth (α := fun _ ↦ σ) a i)‖ ^ 2) =
+      √(∑ α ∈ (slice P k a).support, ‖(slice P k a).coeff α‖ ^ 2) := by
     rw [sum_support_eq_sum_index (slice_isHomogeneous P k a) (fun α ↦ ‖(slice P k a).coeff α‖ ^ 2)
       (fun α h ↦ by simp [h])]
     congr 1
@@ -92,49 +99,21 @@ theorem sum_sqrt_sum_classCard_mul_le {σ : Type*} [Fintype σ] {m : ℕ} {P : M
     have := classCard_pos i
     rw [coeff_slice, norm_mul, Complex.norm_natCast, smul_eq_mul]
     field_simp
-  have hcont (a : σ) : Continuous fun x : UnitAddTorus σ ↦
-      ‖eval (torusPoint x) (slice P k a)‖ :=
-    ((continuous_eval _).comp continuous_torusPoint).norm
-  have h2 (x : UnitAddTorus σ) : ∑ a, ‖eval (torusPoint x) (slice P k a)‖ ≤
-      (1 + 1 / (m : ℝ)) ^ m * supNorm P := by
-    choose l hl hl' using fun a ↦ RCLike.exists_norm_eq_mul_self (K := ℂ)
-      (eval (torusPoint x) (slice P k a))
-    have h3 := norm_polarForm_update_le hP k (z := torusPoint x) (w := l)
-      (fun i ↦ (norm_torusPoint x i).le) (fun i ↦ (hl i).le)
-    have h4 : ∑ a, l a * eval (torusPoint x) (slice P k a) =
-        ((∑ a, ‖eval (torusPoint x) (slice P k a)‖ : ℝ) : ℂ) := by
-      rw [Complex.ofReal_sum]
-      exact Finset.sum_congr rfl fun a _ ↦ (hl' a).symm
-    rw [← sum_mul_eval_slice, h4, Complex.norm_real,
-      Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)] at h3
-    simpa using h3
-  calc _ ≤ ∑ a, √2 ^ m * ∫ x : UnitAddTorus σ, ‖eval (torusPoint x) (slice P k a)‖ :=
-        Finset.sum_le_sum fun a _ ↦ h1 a
-    _ = √2 ^ m * ∫ x : UnitAddTorus σ, ∑ a, ‖eval (torusPoint x) (slice P k a)‖ := by
-        rw [← Finset.mul_sum, MeasureTheory.integral_finsetSum]
-        exact fun a _ ↦ (hcont a).integrable_of_hasCompactSupport (.of_compactSpace _)
-    _ ≤ √2 ^ m * ∫ _x : UnitAddTorus σ, (1 + 1 / (m : ℝ)) ^ m * supNorm P := by
-        refine mul_le_mul_of_nonneg_left (MeasureTheory.integral_mono ?_
-          (MeasureTheory.integrable_const _) h2) (by positivity)
-        exact (continuous_finsetSum _ fun a _ ↦ hcont a).integrable_of_hasCompactSupport
-          (.of_compactSpace _)
-    _ = _ := by
-        simp only [one_div, MeasureTheory.integral_const, MeasureTheory.probReal_univ, smul_eq_mul,
-          one_mul]
-        ring
+  rw [Finset.sum_congr rfl fun a _ ↦ h1 a, mul_comm ((1 + 1 / (m : ℝ)) ^ m), mul_assoc]
+  refine sum_sqrt_sum_sq_norm_coeff_le (slice_isHomogeneous P k) fun x l hl ↦ ?_
+  rw [sum_mul_eval_slice]
+  simpa using norm_polarForm_update_le hP k (z := torusPoint x) (w := l)
+    (fun i ↦ (norm_torusPoint x i).le) (fun i ↦ (hl i).le)
 
 /-- **Theorem 1** for a finite set of variables, and also for `m = 1`, where the constant is `1`. -/
 theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ ℂ} (hm : 1 ≤ m)
     (hP : P.IsHomogeneous m) :
     (∑ α ∈ P.support, ‖P.coeff α‖ ^ (2 * m / (m + 1) : ℝ)) ^ ((m + 1) / (2 * m) : ℝ) ≤
       (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) * supNorm P := by
-  classical
+  have : DecidableEq σ := Classical.decEq σ
   cases nonempty_fintype σ
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
   set K : ℝ := (1 + 1 / (n : ℝ)) ^ n * √2 ^ n * supNorm P with hK
-  have hK0 : 0 ≤ K := by
-    have := supNorm_nonneg P
-    positivity
   have hm0 : (0 : ℝ) < (n + 1 : ℕ) := by positivity
   let c : (Fin (n + 1) → σ) → ℂ := fun i ↦ P.coeff (indexExponent i) / √(classCard i)
   have h1 : ∑ α ∈ P.support, ‖P.coeff α‖ ^ (2 * (n + 1 : ℕ) / ((n + 1 : ℕ) + 1) : ℝ) ≤
@@ -158,8 +137,7 @@ theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ
       (sum_sqrt_sum_classCard_mul_le hP k) (Real.sqrt_nonneg _))
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun a _ ↦ ?_
-    rw [← Real.sqrt_mul hm0.le, Finset.sum_filter, sum_insertNth k, Finset.sum_eq_single a
-      (fun b _ hb ↦ by simp [hb]) (by simp)]
+    rw [← Real.sqrt_mul hm0.le, sum_filter_apply_eq]
     refine Real.sqrt_le_sqrt ?_
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
@@ -169,8 +147,7 @@ theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ
       have := classCard_le_mul_classCard_removeNth I k
       simp only [I, Fin.removeNth_insertNth] at this
       exact_mod_cast this
-    have hI : I k = a := by simp [I]
-    simp only [hI, ite_true, c, polarCoeff, norm_div, Complex.norm_real, Complex.norm_natCast,
+    simp only [c, polarCoeff, norm_div, Complex.norm_real, Complex.norm_natCast,
       Real.norm_of_nonneg (Real.sqrt_nonneg _), div_pow, Real.sq_sqrt hc0.le]
     rw [← mul_assoc, ← mul_div_assoc, div_le_div_iff₀ hc0 (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_left hle
@@ -178,13 +155,7 @@ theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ
   calc _ ≤ (∑ i, ‖c i‖ ^ (2 * (n + 1 : ℕ) / ((n + 1 : ℕ) + 1) : ℝ)) ^
         (((n + 1 : ℕ) + 1) / (2 * (n + 1 : ℕ)) : ℝ) := by
         gcongr
-    _ ≤ _ := blei c
-    _ ≤ ∏ _k : Fin (n + 1), (√(n + 1 : ℕ) * K) ^ (1 / (n + 1 : ℕ) : ℝ) := by
-        gcongr with k _
-        exact h3 k
-    _ = √(n + 1 : ℕ) * K := by
-        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.rpow_natCast,
-          ← Real.rpow_mul (by positivity), one_div_mul_cancel hm0.ne', Real.rpow_one]
+    _ ≤ √(n + 1 : ℕ) * K := blei_le_of_forall_sum_le (Nat.le_add_left 1 n) c h3
     _ = _ := by
         rw [hK]; push_cast; simp only [add_sub_cancel_right]; ring
 
@@ -223,9 +194,11 @@ theorem isLeast_sidonConst (m n : ℕ) :
   · rw [← div_le_iff₀ h]
     exact le_csInf hne fun C hC ↦ (div_le_iff₀ h).2 (hC.2 P hP)
 
+/-- The Sidon constant is nonnegative. -/
 theorem sidonConst_nonneg (m n : ℕ) : 0 ≤ sidonConst m n  :=
   (isLeast_sidonConst m n).1.1
 
+/-- `|||P|||₁ ≤ S(m, n) ‖P‖_∞` for every `m`-homogeneous polynomial `P` in `n` variables. -/
 theorem coeffSum_le_sidonConst_mul {m n : ℕ} {P : MvPolynomial (Fin n) ℂ}
     (hP : P.IsHomogeneous m) : coeffSum P ≤ sidonConst m n * supNorm P  :=
   (isLeast_sidonConst m n).1.2 P hP
@@ -234,7 +207,7 @@ private lemma sidonConst_le {m n : ℕ} {C : ℝ} (h0 : 0 ≤ C) (h : ∀ P : Mv
     P.IsHomogeneous m → coeffSum P ≤ C * supNorm P) : sidonConst m n ≤ C :=
   (isLeast_sidonConst m n).2 ⟨h0, h⟩
 
-private lemma const_nonneg {m : ℕ} (hm : 1 ≤ m) :
+private lemma bohnenblustHilleConst_nonneg {m : ℕ} (hm : 1 ≤ m) :
     (0 : ℝ) ≤ (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) := by
   have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
   have : (0 : ℝ) ≤ 1 / ((m : ℝ) - 1) := div_nonneg zero_le_one (by linarith)
@@ -270,11 +243,11 @@ private lemma coeffSum_le_of_card_le {σ : Type*} [Finite σ] {m N : ℕ} (hm : 
 private lemma sidonConst_le_of_one_le {m : ℕ} (n : ℕ) (hm : 1 ≤ m) :
     sidonConst m n ≤ (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) *
       ((n + m - 1).choose m : ℝ) ^ (((m : ℝ) - 1) / (2 * m)) :=
-  sidonConst_le (mul_nonneg (const_nonneg hm) (by positivity)) fun _ hP ↦
+  sidonConst_le (mul_nonneg (bohnenblustHilleConst_nonneg hm) (by positivity)) fun _ hP ↦
     coeffSum_le_of_card_le hm hP (card_support_le_choose hP)
 
+/-- `1 ≤ S(m, n)` for `n ≥ 1`, as the monomial `z_1^m` shows. -/
 theorem one_le_sidonConst {n : ℕ} (hn : 1 ≤ n) (m : ℕ) : 1 ≤ sidonConst m n := by
-  classical
   let P : MvPolynomial (Fin n) ℂ := monomial (Finsupp.single ⟨0, hn⟩ m) 1
   have hP : P.IsHomogeneous m := isHomogeneous_monomial _ (by simp)
   have h1 : coeffSum P = 1 := by simp [P, coeffSum, support_monomial]
@@ -337,7 +310,6 @@ theorem exists_sidonConst_le_pow_mul :
 in `H^∞(𝔻ⁿ)`. -/
 theorem sidonConst_eq_unconditionalConst {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
     sidonConst m n = unconditionalConst m n := by
-  classical
   rw [sidonConst, unconditionalConst]
   congr 1
   ext C

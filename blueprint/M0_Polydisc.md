@@ -24,4 +24,10 @@ All statements hold for a finite set σ of variables; use `Fintype.ofFinite` / `
 ## Implementation notes
 - The maximum principle is proved for arbitrary σ: only the variables `P.vars` matter, so the other coordinates of z are replaced by 1.
 - The auxiliary lemmas do not need σ finite; `supNorm_eq_zero_iff` and `norm_coeff_le_supNorm` come after Parseval, from which they follow.
-- `norm_torusPoint` and `continuous_torusPoint` are public: M4 uses them.
+- `norm_torusPoint` and `continuous_torusPoint` are public.
+
+Quality pass:
+- The probability-measure instance of the circle is Tau Ceti's (`MeasureTheory/Measure/Haar/UnitAddTorus`), not one declared here.
+- `norm_torusPoint` is used by the files of M3 and M4; `continuous_torusPoint` by `Polydisc.lean` and `Bayart.lean`.
+- The passage from the open to the closed polydisc (item 2) is now `le_on_closure` with `closure_pi_set`, not a limit `r → 1`.
+- The scaling `P(cz) = c^m P(z)` is Mathlib's `IsHomogeneous.eval_smul` (the private `eval_mul_of_isHomogeneous` is gone).
