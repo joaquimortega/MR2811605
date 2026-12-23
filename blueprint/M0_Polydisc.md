@@ -12,3 +12,11 @@ All statements hold for a finite set σ of variables; use `Fintype.ofFinite` / `
    The volume of the torus is 1 (probability measure), hence `Σ|a_α|² ≤ ‖P‖²`, `|a_α| ≤ ‖P‖` and `‖P‖ = 0 ↔ P = 0`.
 7. `norm_eval_le_pow_mul_supNorm`: `P(z) = r^m P(z/r)`.
 8. `card_support_le_choose`: the support is contained in `{α | |α| = m}`, whose cardinality is `binom(n+m-1, m)` (`Finset.finsuppAntidiag`, `Finset.card_finsuppAntidiag`…, `Sym.card_sym_eq_choose`, `Finsupp.toMultiset`; search for the shortest).
+
+**Additions of the referee rv1** (where they differ from the text above, follow these).
+- Item 1: in this Mathlib `Finset.prod_le_one` is the lemma for ordered monoids and has another signature; the needed one is `Finset.prod_le_one₀`.
+   - Item 5: `IsPrimitiveRoot.geom_sum_eq_zero` is about ζ itself; here the ratio is `ζ^{wt α - c}`, which need not be primitive. Use: for a, c < M, a ≠ c, `x = (ζ^c)⁻¹ζ^a ≠ 1` by `IsPrimitiveRoot.pow_inj`, and `geom_sum_eq : Σ_{t<M} x^t = (x^M - 1)/(x - 1) = 0`. Take `M = P.support.sup (Finsupp.weight w) + c + 1`.
+   - Item 6: use `TauCeti.UnitAddTorus.integral_mFourier` (import `TauCeti.Analysis.Fourier.Kronecker`). Mathlib's own lemmas on `mFourier` are for a file-local measure (`haarAddCircle`), so `orthonormal_mFourier` does not apply directly. There is no global instance that `volume` on `UnitAddCircle` is a probability measure:
+     declare `instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) := ⟨by simp⟩` (then the instance for the torus is found). This is needed also in M3, M4 and M6; put it once, as a public instance, in `Polydisc.lean`.
+   - Item 8: `Finset.card_finsuppAntidiag` does not exist; the lemma is `Finset.card_finsuppAntidiag_nat_eq_choose`.
+   - `exists_torus_eval_eq_supNorm`: `RCLike.exists_norm_eq_mul_self` gives the phase.

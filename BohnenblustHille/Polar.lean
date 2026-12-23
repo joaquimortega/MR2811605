@@ -27,11 +27,11 @@ theorem exists_perm_comp_eq_iff (i j : Fin m → σ) :
     (∃ τ : Equiv.Perm (Fin m), i ∘ τ = j) ↔ indexExponent i = indexExponent j := by
   sorry
 
-theorem classCard_pos [Finite σ] (i : Fin m → σ) : 0 < classCard i := by
+theorem classCard_pos (i : Fin m → σ) : 0 < classCard i := by
   sorry
 
 /-- `|i| ≤ m |i^k|`, where `i^k` is the index `i` without its `k`-th entry. -/
-theorem classCard_le_mul_classCard_removeNth [Finite σ] (i : Fin (m + 1) → σ) (k : Fin (m + 1)) :
+theorem classCard_le_mul_classCard_removeNth (i : Fin (m + 1) → σ) (k : Fin (m + 1)) :
     classCard i ≤ (m + 1) * classCard (k.removeNth i) := by
   sorry
 
@@ -65,7 +65,7 @@ theorem harris [Fintype σ] {P : MvPolynomial σ ℂ} (hP : P.IsHomogeneous m) {
   sorry
 
 /-- The case of (13) used in the proof of Theorem 1: all the entries of `B` but one are equal. -/
-theorem norm_polarForm_update_le [Fintype σ] {P : MvPolynomial σ ℂ} (hm : 2 ≤ m)
+theorem norm_polarForm_update_le [Fintype σ] {P : MvPolynomial σ ℂ}
     (hP : P.IsHomogeneous m) (k : Fin m) {z w : σ → ℂ} (hz : ∀ i, ‖z i‖ ≤ 1)
     (hw : ∀ i, ‖w i‖ ≤ 1) :
     ‖polarForm P (Function.update (fun _ : Fin m ↦ z) k w)‖ ≤

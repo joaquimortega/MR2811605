@@ -26,7 +26,7 @@ namespace BohnenblustHille
 def trapezoidKernel (a b x : ℝ) : ℝ :=
   (Real.cos (a * x) - Real.cos (b * x)) / (Real.pi * (b - a) * x ^ 2)
 
-theorem integrable_trapezoidKernel {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
+theorem integrable_trapezoidKernel (a b : ℝ) :
     Integrable (trapezoidKernel a b) := by
   sorry
 

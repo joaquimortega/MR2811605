@@ -12,8 +12,8 @@ The statements are in the `.lean` files; the documents `Mx_*.md` give the proofs
 | M3 | `Bayart.lean` | Lemma 2 | M0 |
 | M4 | `MainTheorem.lean`, `Multilinear.lean` | Theorem 1, Corollary 1, (6)–(8); (1), (2) | M0–M3 |
 | M5 | `BohrRadius.lean` | Lemma 3, Theorem 2, (9) left, `b(n) ≥ 1/√2 + o(1)`, [16, Th. 2.2] | M0, M4 |
-| M6 | `RandomSigns.lean`, `RandomPolynomials.lean` | (9) right, (10), remark after (8) | M0, M4, M5 |
-| M7 | `BohrCorrespondence.lean` | "following Bohr, we set z_j = p_j^{-s}" | Defs, Tau Ceti `Fourier.Kronecker` |
+| M6 | `RandomSigns.lean`, `RandomPolynomials.lean` | (9) right, (10), remark after (8), optimality of the exponent in (3) | M0, M4, M5 |
+| M7 | `BohrCorrespondence.lean` | "following Bohr, we set z_j = p_j^{-s}" | M0, Tau Ceti `Fourier.Kronecker` |
 | M8 | `SmoothNumbers.lean` | counting for Theorem 3 | Tau Ceti `Chebyshev.Mertens.Basic` |
 | M9 | `SidonUpper.lean` | Theorem 3, upper estimate | M4 (general σ), M7, M8 |
 | M10 | `SidonLower.lean` | Theorem 3, lower estimate; Theorem 3 | M6 (`RandomSigns`), M7, M8, M9 |

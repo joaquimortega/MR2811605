@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BohnenblustHille.Defs
+public import BohnenblustHille.Polydisc
 
 /-!
 # Bohr's correspondence

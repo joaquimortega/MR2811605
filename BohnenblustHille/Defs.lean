@@ -98,8 +98,8 @@ def dirichletSup (a : ℕ → ℂ) (N : ℕ) : ℝ := ⨆ t : ℝ, ‖dirichletP
 def dirichletSidon (N : ℕ) : ℝ :=
   sInf {C : ℝ | 0 ≤ C ∧ ∀ a : ℕ → ℂ, ∑ n ∈ Finset.Icc 1 N, ‖a n‖ ≤ C * dirichletSup a N}
 
-/-- The function `√(log x log log x)` of Theorem 3. For `x < e` the root is taken of a negative
-number and the value is `0`. -/
+/-- The function `√(log x log log x)` of Theorem 3. For `1 ≤ x ≤ e`, in particular for
+`x = 1, 2`, the product is not positive and the value is `0`. -/
 def logScale (x : ℝ) : ℝ := √(Real.log x * Real.log (Real.log x))
 
 /-- `f = ∑ a_n n^{-s}` belongs to `ℋ^∞`: `f` is holomorphic and bounded in the half-plane

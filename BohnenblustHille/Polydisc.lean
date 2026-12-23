@@ -14,17 +14,18 @@ Basic facts on the norm `‖P‖_∞` (`supNorm`): it is attained on the torus, 
 when a polynomial is replaced by one of its (weighted) homogeneous components.
 -/
 
-open MvPolynomial
+open MvPolynomial MeasureTheory
 
 @[expose] public noncomputable section
 
 namespace BohnenblustHille
 
+/-- The measure of the circle `ℝ/ℤ` is `1`. -/
+instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) := ⟨by simp⟩
+
 variable {σ : Type*}
 
 section Norm
-
-variable [Finite σ]
 
 /-- The values of `P` on the polydisc are bounded. -/
 theorem bddAbove_range_norm_eval (P : MvPolynomial σ ℂ) :
@@ -55,11 +56,11 @@ theorem exists_torus_eval_eq_supNorm {P : MvPolynomial σ ℂ} {m : ℕ} (hm : m
     ∃ z : σ → ℂ, (∀ i, ‖z i‖ = 1) ∧ eval z P = (supNorm P : ℂ) := by
   sorry
 
-theorem supNorm_eq_zero_iff (P : MvPolynomial σ ℂ) : supNorm P = 0 ↔ P = 0 := by
+theorem supNorm_eq_zero_iff [Finite σ] (P : MvPolynomial σ ℂ) : supNorm P = 0 ↔ P = 0 := by
   sorry
 
 /-- `|a_α| ≤ ‖P‖_∞`. -/
-theorem norm_coeff_le_supNorm (P : MvPolynomial σ ℂ) (α : σ →₀ ℕ) :
+theorem norm_coeff_le_supNorm [Finite σ] (P : MvPolynomial σ ℂ) (α : σ →₀ ℕ) :
     ‖P.coeff α‖ ≤ supNorm P := by
   sorry
 
@@ -77,7 +78,7 @@ theorem supNorm_homogeneousComponent_le (P : MvPolynomial σ ℂ) (m : ℕ) :
     supNorm (homogeneousComponent m P) ≤ supNorm P := by
   sorry
 
-/-- A polynomial of degree at most `m` grows at most like `r ^ m` outside the polydisc. -/
+/-- An `m`-homogeneous polynomial is at most `r ^ m ‖P‖_∞` on the polydisc of radius `r`. -/
 theorem norm_eval_le_pow_mul_supNorm {P : MvPolynomial σ ℂ} {m : ℕ} (hP : P.IsHomogeneous m)
     {r : ℝ} (hr : 0 < r) {z : σ → ℂ} (hz : ∀ i, ‖z i‖ ≤ r) :
     ‖eval z P‖ ≤ r ^ m * supNorm P := by

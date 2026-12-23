@@ -12,3 +12,8 @@
    Implementation: build Q as an `MvPolynomial (Fin k) ℂ`: `Q = Σ_h C(B(z∘h)·∏ r_{h l}) * ∏ X_{h l}`; its coefficient at `indexExponent g` is a sum over the class of g, with `classCard g` equal terms; and `classCard g * ∏ (μ j)! = m!` (orbit counting; `Multiset.multinomial`, `Nat.multinomial`, `Finset.sum_pow` compared at a point, or a stabilizer argument. Alternative: apply `Finset.sum_pow_eq_sum_piAntidiag` to
    `(Σ X_j)^m = Σ_h ∏_l X_{h l}` and compare coefficients).
 6. **Case used in Theorem 1**: k = 2, μ = (m-1, 1): `(m-1)!/(m-1)^{m-1} · m^m/m! = (m/(m-1))^{m-1} = (1 + 1/(m-1))^{m-1}`.
+
+**Additions of the referee rv1** (where they differ from the text above, follow these).
+The coefficient argument in item 5 is right in every detail (including `μ_j = 0`, and `Σ r_j ≤ 1`, which also covers m = 0). The following make M1 short; all are compiled in the store.
+   - `exists_perm_comp_eq_iff` is `Sym.ofFn_eq_ofFn_iff.symm.trans Sym.sum_single_eq_sum_single_iff.symm` (`TauCeti.Data.Sym.Basic`). `List.perm_ofFn_iff` does not exist; `Sym.ofFn_surjective` gives an index for every exponent of degree m.
+   - `classCard g * ∏ (μ j)! = m!`: `TauCeti.natCard_orbit_mul_natCard_fiberSubgroup`, `TauCeti.natCard_fiberSubgroup` and `TauCeti.mem_orbit_domMulAct_iff` (`TauCeti.GroupTheory.Perm.FiberSubgroup`). The routes through `Multiset.multinomial` or `Finset.sum_pow_eq_sum_piAntidiag` are longer.

@@ -6,4 +6,5 @@
   "BohnenblustHille.one_div_three_mul_iSup_le_bohrRadius", "BohnenblustHille.bohrRadius_le_min_one_div_iSup",
   "BohnenblustHille.isLeast_dirichletSidon", "BohnenblustHille.eventually_dirichletSidon_le", "BohnenblustHille.eventually_le_dirichletSidon", "BohnenblustHille.eventually_exists_dirichletSup_le_one",
   "BohnenblustHille.summable_of_lt", "BohnenblustHille.exists_not_summable_of_gt", "BohnenblustHille.summable_norm_mul_rpow_neg_half",
-  "BohnenblustHille.polarForm_diag", "BohnenblustHille.polarForm_comp_perm", "BohnenblustHille.exists_perm_comp_eq_iff", "BohnenblustHille.bohnenblustHille_multilinear", "BohnenblustHille.littlewood_four_thirds"]}
+  "BohnenblustHille.polarForm_diag", "BohnenblustHille.polarForm_comp_perm", "BohnenblustHille.exists_perm_comp_eq_iff", "BohnenblustHille.bohnenblustHille_multilinear", "BohnenblustHille.littlewood_four_thirds",
+  "BohnenblustHille.sum_sqrt_sum_classCard_mul_le", "BohnenblustHille.exists_rpow_le_pow_mul_sidonConst", "BohnenblustHille.exists_mul_supNorm_lt_of_lt"]}

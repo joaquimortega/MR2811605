@@ -13,3 +13,8 @@ So `Σ_α |coeff|² = Σ_{i'} |i'|⁻¹ (|i'| |b_i|)² = Σ_{i'} |i'| |b_i|²` (
 **Unconditional constant**: if `|||P|||₁ ≤ C‖P‖` then `‖Σε_αa_αz^α‖ ≤ Σ|a_α| ≤ C‖P‖`; conversely take `ε_α = conj(a_α)/|a_α|` and evaluate at `z = (1,…,1)`: `Σ|a_α| ≤ C‖P‖`. The two sets differ only by the condition `1 ≤ C`, and `1 ≤ S(m,n)` for n ≥ 1.
 **Multilinear inequality.** Lemma 1 for b; for the k-th factor, `(Σ_{i_k=a}|b_i|²)^{1/2} ≤ (√2)^{m-1} ∫ |B(…, e^{(a)}, …)|` by Lemma 2 for the (m-1)-homogeneous polynomial in the variables `(l, x)`, l ≠ k, x ∈ σ, whose monomials `∏_{l≠k} z_{(l, i_l)}` are all different; then the same choice of phases, and `|B| ≤ M` on the closed polydiscs by continuity.
 Littlewood: m = 2, `Fin 2 → σ ≃ σ × σ`.
+
+**Additions of the referee rv1** (where they differ from the text above, follow these).
+"D ≤ n^m … Corollary 1; m = 1 by S(1,n) = 1" leaves n = 1, m ≥ 2 uncovered, because `corollary1` assumes n > 1. *Fix*: with findings 1 and 3 there is nothing to do. Otherwise: for n = 1, `sidonConst_le_sqrt_choose` gives `S(m,1) ≤ √(binom(m,m)) = 1 ≤ C^m · 1`.
+   Explicit constant: with m = k + 1, `(1+1/k)^k ≤ 3`, `√(k+1) ≤ 2^k`, `√2 ≤ 3/2`, so the product is `≤ 3·3^k ≤ 6^{k+1}`: C = 6. For `D ≤ n^m` use directly `MvPolynomial.card_support_le_pow_of_isHomogeneous` (Tau Ceti `RingTheory/MvPolynomial/Homogeneous/Basic`), so that the binomial coefficient does not appear.
+   Order: the set in `isLeast_sidonConst` is nonempty by (8), which comes later in the file. Prove first, as a helper, `coeffSum P ≤ √(binom(n+m-1,m)) * supNorm P` for one polynomial. `IsClosed.csInf_mem` is not needed: if `supNorm P > 0`, `coeffSum P / supNorm P ≤ C` for all C of the set, so it is `≤ sInf` (`le_csInf`); if it is 0, P = 0.

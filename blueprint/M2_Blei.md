@@ -11,3 +11,9 @@ The paper quotes [3, Lemma 5.3]. Proof by induction on m, with p_m = 2m/(m+1). W
 4. *Minkowski*: `(Σ_j A_{k,j}²)^{1/2} = (Σ_j (Σ_a x_{a,j})²)^{1/2} ≤ Σ_a (Σ_j x_{a,j}²)^{1/2}`, `x_{a,j} = (Σ_{i'_k = a}|c_{i'j}|²)^{1/2}` (triangle inequality in `EuclideanSpace`, or `Real.Lp_add_le`); and `Σ_j x_{a,j}² = Σ_{i : i_k = a}|c_i|²`. So it is ≤ B_k := the k-th factor of the lemma. For the last index `Σ_j Y_j = B_m`.
 5. Raise to `(m+1)/(2m)`: `∏_{k<m} B_k^{2/(m+1)·(m+1)/(2m)} · B_m^{1/m} = ∏_k B_k^{1/m}` ✓.
 All families are nonnegative; `Real.rpow` identities need only `0 ≤`.
+
+**Additions of the referee rv1** (where they differ from the text above, follow these).
+I checked the arithmetic in detail: `u p_{m-1} + 2v = p_m` and `u + v = 1` with `u = m/(m+1)`, `v = 1/(m+1)`; `∏ A^{2/m}` to the power u is `∏ A^{2/(m+1)}`; weights in step 3 `(m-1)/(m+1) + 2/(m+1) = 1`; step 5 `2/(m+1) · (m+1)/(2m) = 1/m`. All right, and formalized.
+   `Finset.inner_mul_le_norm_mul_norm`, `Finset.inner_le_nnorm_mul_nnorm`, `NNReal.prod_sum_rpow…` do not exist. `ENNReal.lintegral_prod_norm_pow_le` does, but it is quicker to prove
+   `∑ j, ∏ i, f i j ^ w i ≤ ∏ i, (∑ j, f i j) ^ w i` (f ≥ 0, w_i > 0, Σ w_i = 1): if some `F_i = Σ_j f_ij = 0` both sides are ≥ 0 and the left one is 0; otherwise `Real.geom_mean_le_arith_mean_weighted` for `f_ij/F_i`, multiplied by `∏ F_i^{w_i}`, and sum over j. The same lemma with two factors gives step 1.
+   Prove first the power form `Σ c^{2m/(m+1)} ≤ ∏_k B_k^{2/(m+1)}` by induction, and take the root once at the end. `scratch/BleiProof.lean`.

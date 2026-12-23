@@ -24,22 +24,23 @@ namespace BohnenblustHille
 /-- The inequality (14) in the proof of Theorem 1, with `|i^k| |b_i|²`, `b_i = c_{[i]} / |i|`.
 The sum over `i_k` and `i^k` is written with `i = k.insertNth i_k i^k`. -/
 theorem sum_sqrt_sum_classCard_mul_le {σ : Type*} [Fintype σ] {m : ℕ} {P : MvPolynomial σ ℂ}
-    (hm : 1 ≤ m) (hP : P.IsHomogeneous (m + 1)) (k : Fin (m + 1)) :
+    (hP : P.IsHomogeneous (m + 1)) (k : Fin (m + 1)) :
     ∑ a : σ, √(∑ i : Fin m → σ,
         (classCard i : ℝ) * ‖polarCoeff P (k.insertNth (α := fun _ ↦ σ) a i)‖ ^ 2) ≤
       (1 + 1 / (m : ℝ)) ^ m * √2 ^ m * supNorm P := by
   sorry
 
-/-- **Theorem 1** for a finite set of variables. -/
-theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ ℂ} (hm : 2 ≤ m)
+/-- **Theorem 1** for a finite set of variables, and also for `m = 1`, where the constant is `1`. -/
+theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ ℂ} (hm : 1 ≤ m)
     (hP : P.IsHomogeneous m) :
     (∑ α ∈ P.support, ‖P.coeff α‖ ^ (2 * m / (m + 1) : ℝ)) ^ ((m + 1) / (2 * m) : ℝ) ≤
       (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) * supNorm P := by
   sorry
 
-/-- **Theorem 1.** Let `m, n > 1`. For every `m`-homogeneous polynomial `∑ a_α z^α` on `ℂⁿ`,
+/-- **Theorem 1.** Let `m > 1` (the paper supposes also `n > 1`, which is not needed). For every
+`m`-homogeneous polynomial `∑ a_α z^α` on `ℂⁿ`,
 `(∑ |a_α|^{2m/(m+1)})^{(m+1)/(2m)} ≤ (1 + 1/(m-1))^{m-1} √m (√2)^{m-1} sup_{𝔻ⁿ} |∑ a_α z^α|`. -/
-theorem theorem1 {m n : ℕ} (hm : 1 < m) (hn : 1 < n) (P : MvPolynomial (Fin n) ℂ)
+theorem theorem1 {m n : ℕ} (hm : 1 < m) (P : MvPolynomial (Fin n) ℂ)
     (hP : P.IsHomogeneous m) :
     (∑ α ∈ P.support, ‖P.coeff α‖ ^ (2 * m / (m + 1) : ℝ)) ^ ((m + 1) / (2 * m) : ℝ) ≤
       (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) * supNorm P := by
@@ -66,8 +67,9 @@ theorem sidonConst_one {n : ℕ} (hn : 1 ≤ n) : sidonConst 1 n = 1 := by
   sorry
 
 /-- **Corollary 1**, inequality (6):
-`S(m, n) ≤ (1 + 1/(m-1))^{m-1} √m (√2)^{m-1} binom(n+m-1, m)^{(m-1)/(2m)}` for `m, n > 1`. -/
-theorem corollary1 {m n : ℕ} (hm : 1 < m) (hn : 1 < n) :
+`S(m, n) ≤ (1 + 1/(m-1))^{m-1} √m (√2)^{m-1} binom(n+m-1, m)^{(m-1)/(2m)}` for `m > 1`
+(the paper supposes also `n > 1`, which is not needed). -/
+theorem corollary1 {m n : ℕ} (hm : 1 < m) :
     sidonConst m n ≤ (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) *
       ((n + m - 1).choose m : ℝ) ^ (((m : ℝ) - 1) / (2 * m)) := by
   sorry
@@ -78,7 +80,7 @@ theorem sidonConst_le_sqrt_choose (m n : ℕ) : sidonConst m n ≤ √((n + m - 
 
 /-- Inequality (7): `S(m, n) ≤ C^m n^{(m-1)/2}` with an absolute constant `C`. -/
 theorem exists_sidonConst_le_pow_mul :
-    ∃ C : ℝ, 1 ≤ C ∧ ∀ m n : ℕ, 1 ≤ m → 1 ≤ n →
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ m n : ℕ, 1 ≤ m →
       sidonConst m n ≤ C ^ m * (n : ℝ) ^ (((m : ℝ) - 1) / 2) := by
   sorry
 

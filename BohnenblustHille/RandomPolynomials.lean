@@ -56,4 +56,20 @@ theorem exists_choose_rpow_le_pow_mul_sidonConst :
       ((n + m - 1).choose m : ℝ) ^ (((m : ℝ) - 1) / (2 * m)) ≤ c ^ m * sidonConst m n := by
   sorry
 
+/-- The estimate `S(m, n) ≥ c^{-m} (n/m)^{(m-1)/2}`: for fixed `m` the order of growth in (7) is
+the right one. -/
+theorem exists_rpow_le_pow_mul_sidonConst :
+    ∃ c : ℝ, 1 < c ∧ ∀ m n : ℕ, 1 < m → 1 < n →
+      ((n : ℝ) / m) ^ (((m : ℝ) - 1) / 2) ≤ c ^ m * sidonConst m n := by
+  sorry
+
+/-- **The exponent `2m/(m+1)` in (3) cannot be improved**: for `0 < q < 2m/(m+1)` there is no
+constant `C`, independent of `n`, with `(∑ |a_α|^q)^{1/q} ≤ C ‖P‖_∞` for all `m`-homogeneous
+polynomials. -/
+theorem exists_mul_supNorm_lt_of_lt {m : ℕ} (hm : 1 ≤ m) {q : ℝ} (hq : 0 < q)
+    (hqm : q < 2 * m / (m + 1)) (C : ℝ) :
+    ∃ n : ℕ, ∃ P : MvPolynomial (Fin n) ℂ, P.IsHomogeneous m ∧
+      C * supNorm P < (∑ α ∈ P.support, ‖P.coeff α‖ ^ q) ^ (1 / q) := by
+  sorry
+
 end BohnenblustHille

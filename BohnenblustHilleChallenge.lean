@@ -97,8 +97,8 @@ def dirichletSup (a : ℕ → ℂ) (N : ℕ) : ℝ := ⨆ t : ℝ, ‖dirichletP
 def dirichletSidon (N : ℕ) : ℝ :=
   sInf {C : ℝ | 0 ≤ C ∧ ∀ a : ℕ → ℂ, ∑ n ∈ Finset.Icc 1 N, ‖a n‖ ≤ C * dirichletSup a N}
 
-/-- The function `√(log x log log x)` of Theorem 3. For `x < e` the root is taken of a negative
-number and the value is `0`. -/
+/-- The function `√(log x log log x)` of Theorem 3. For `1 ≤ x ≤ e`, in particular for
+`x = 1, 2`, the product is not positive and the value is `0`. -/
 def logScale (x : ℝ) : ℝ := √(Real.log x * Real.log (Real.log x))
 
 /-- `f = ∑ a_n n^{-s}` belongs to `ℋ^∞`: `f` is holomorphic and bounded in the half-plane
@@ -184,7 +184,7 @@ namespace BohnenblustHille
 
 /-- **Lemma 1** (Blei). For every family `(c_i)`, `i ∈ M(m, n)`,
 `(∑_i |c_i|^{2m/(m+1)})^{(m+1)/(2m)} ≤ ∏_k (∑_{i_k} (∑_{i^k} |c_i|²)^{1/2})^{1/m}`. -/
-theorem blei {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ} (hm : 1 ≤ m)
+theorem blei {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ}
     (c : (Fin m → ι) → ℂ) :
     (∑ i, ‖c i‖ ^ (2 * m / (m + 1) : ℝ)) ^ ((m + 1) / (2 * m) : ℝ) ≤
       ∏ k : Fin m, (∑ a : ι, √(∑ i with i k = a, ‖c i‖ ^ 2)) ^ (1 / m : ℝ) := by
@@ -237,16 +237,26 @@ open MvPolynomial
 
 namespace BohnenblustHille
 
-/-- **Theorem 1** for a finite set of variables. -/
-theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ ℂ} (hm : 2 ≤ m)
+/-- The inequality (14) in the proof of Theorem 1, with `|i^k| |b_i|²`, `b_i = c_{[i]} / |i|`.
+The sum over `i_k` and `i^k` is written with `i = k.insertNth i_k i^k`. -/
+theorem sum_sqrt_sum_classCard_mul_le {σ : Type*} [Fintype σ] {m : ℕ} {P : MvPolynomial σ ℂ}
+    (hP : P.IsHomogeneous (m + 1)) (k : Fin (m + 1)) :
+    ∑ a : σ, √(∑ i : Fin m → σ,
+        (classCard i : ℝ) * ‖polarCoeff P (k.insertNth (α := fun _ ↦ σ) a i)‖ ^ 2) ≤
+      (1 + 1 / (m : ℝ)) ^ m * √2 ^ m * supNorm P := by
+  sorry
+
+/-- **Theorem 1** for a finite set of variables, and also for `m = 1`, where the constant is `1`. -/
+theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ ℂ} (hm : 1 ≤ m)
     (hP : P.IsHomogeneous m) :
     (∑ α ∈ P.support, ‖P.coeff α‖ ^ (2 * m / (m + 1) : ℝ)) ^ ((m + 1) / (2 * m) : ℝ) ≤
       (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) * supNorm P := by
   sorry
 
-/-- **Theorem 1.** Let `m, n > 1`. For every `m`-homogeneous polynomial `∑ a_α z^α` on `ℂⁿ`,
+/-- **Theorem 1.** Let `m > 1` (the paper supposes also `n > 1`, which is not needed). For every
+`m`-homogeneous polynomial `∑ a_α z^α` on `ℂⁿ`,
 `(∑ |a_α|^{2m/(m+1)})^{(m+1)/(2m)} ≤ (1 + 1/(m-1))^{m-1} √m (√2)^{m-1} sup_{𝔻ⁿ} |∑ a_α z^α|`. -/
-theorem theorem1 {m n : ℕ} (hm : 1 < m) (hn : 1 < n) (P : MvPolynomial (Fin n) ℂ)
+theorem theorem1 {m n : ℕ} (hm : 1 < m) (P : MvPolynomial (Fin n) ℂ)
     (hP : P.IsHomogeneous m) :
     (∑ α ∈ P.support, ‖P.coeff α‖ ^ (2 * m / (m + 1) : ℝ)) ^ ((m + 1) / (2 * m) : ℝ) ≤
       (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) * supNorm P := by
@@ -263,8 +273,9 @@ theorem sidonConst_one {n : ℕ} (hn : 1 ≤ n) : sidonConst 1 n = 1 := by
   sorry
 
 /-- **Corollary 1**, inequality (6):
-`S(m, n) ≤ (1 + 1/(m-1))^{m-1} √m (√2)^{m-1} binom(n+m-1, m)^{(m-1)/(2m)}` for `m, n > 1`. -/
-theorem corollary1 {m n : ℕ} (hm : 1 < m) (hn : 1 < n) :
+`S(m, n) ≤ (1 + 1/(m-1))^{m-1} √m (√2)^{m-1} binom(n+m-1, m)^{(m-1)/(2m)}` for `m > 1`
+(the paper supposes also `n > 1`, which is not needed). -/
+theorem corollary1 {m n : ℕ} (hm : 1 < m) :
     sidonConst m n ≤ (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) *
       ((n + m - 1).choose m : ℝ) ^ (((m : ℝ) - 1) / (2 * m)) := by
   sorry
@@ -275,7 +286,7 @@ theorem sidonConst_le_sqrt_choose (m n : ℕ) : sidonConst m n ≤ √((n + m - 
 
 /-- Inequality (7): `S(m, n) ≤ C^m n^{(m-1)/2}` with an absolute constant `C`. -/
 theorem exists_sidonConst_le_pow_mul :
-    ∃ C : ℝ, 1 ≤ C ∧ ∀ m n : ℕ, 1 ≤ m → 1 ≤ n →
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ m n : ℕ, 1 ≤ m →
       sidonConst m n ≤ C ^ m * (n : ℝ) ^ (((m : ℝ) - 1) / 2) := by
   sorry
 
@@ -419,6 +430,22 @@ theorem formula10 :
 theorem exists_choose_rpow_le_pow_mul_sidonConst :
     ∃ c : ℝ, 1 < c ∧ ∀ m n : ℕ, 1 < m → 1 < n →
       ((n + m - 1).choose m : ℝ) ^ (((m : ℝ) - 1) / (2 * m)) ≤ c ^ m * sidonConst m n := by
+  sorry
+
+/-- The estimate `S(m, n) ≥ c^{-m} (n/m)^{(m-1)/2}`: for fixed `m` the order of growth in (7) is
+the right one. -/
+theorem exists_rpow_le_pow_mul_sidonConst :
+    ∃ c : ℝ, 1 < c ∧ ∀ m n : ℕ, 1 < m → 1 < n →
+      ((n : ℝ) / m) ^ (((m : ℝ) - 1) / 2) ≤ c ^ m * sidonConst m n := by
+  sorry
+
+/-- **The exponent `2m/(m+1)` in (3) cannot be improved**: for `0 < q < 2m/(m+1)` there is no
+constant `C`, independent of `n`, with `(∑ |a_α|^q)^{1/q} ≤ C ‖P‖_∞` for all `m`-homogeneous
+polynomials. -/
+theorem exists_mul_supNorm_lt_of_lt {m : ℕ} (hm : 1 ≤ m) {q : ℝ} (hq : 0 < q)
+    (hqm : q < 2 * m / (m + 1)) (C : ℝ) :
+    ∃ n : ℕ, ∃ P : MvPolynomial (Fin n) ℂ, P.IsHomogeneous m ∧
+      C * supNorm P < (∑ α ∈ P.support, ‖P.coeff α‖ ^ q) ^ (1 / q) := by
   sorry
 
 end BohnenblustHille

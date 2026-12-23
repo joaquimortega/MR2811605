@@ -18,9 +18,9 @@ probabilistic argument of the inequality of Salem and Zygmund, as an average ove
 
 namespace BohnenblustHille
 
-/-- If `∑_a v_w(a)² ≤ V` for the vectors `v_w` of a finite family of at least two vectors, there are
+/-- If `∑_a v_w(a)² ≤ V` for the vectors `v_w` of a finite family, there are
 signs `ε_a` with `∑_a ε_a v_w(a) ≤ √(2 V log #s)` for all of them. -/
-theorem exists_signs_sum_le {A W : Type*} [Fintype A] {s : Finset W} (hs : 2 ≤ s.card)
+theorem exists_signs_sum_le {A W : Type*} [Fintype A] {s : Finset W}
     (v : W → A → ℝ) {V : ℝ} (hV : ∀ w ∈ s, ∑ a, v w a ^ 2 ≤ V) :
     ∃ ε : A → ℝ, (∀ a, ε a = 1 ∨ ε a = -1) ∧
       ∀ w ∈ s, ∑ a, ε a * v w a ≤ √(2 * V * Real.log s.card) := by
