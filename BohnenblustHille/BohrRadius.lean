@@ -91,7 +91,7 @@ private lemma norm_coeff_one_le {G : Polynomial ℂ} (hG : ∀ u : ℂ, ‖u‖ 
 
 /-- **Lemma 3** (F. Wiener). If `‖P‖_∞ ≤ 1` and `P = ∑ P_m` is the expansion in homogeneous
 polynomials, then `‖P_m‖_∞ ≤ 1 - |P_0|²` for every `m > 0`. -/
-theorem wiener {σ : Type*} [Finite σ] {P : MvPolynomial σ ℂ} (hP : supNorm P ≤ 1) {m : ℕ}
+theorem wiener {σ : Type*} {P : MvPolynomial σ ℂ} (hP : supNorm P ≤ 1) {m : ℕ}
     (hm : 0 < m) : supNorm (homogeneousComponent m P) ≤ 1 - ‖P.coeff 0‖ ^ 2 := by
   refine supNorm_le_of_forall_torus _ fun z hz ↦ ?_
   set D := P.totalDegree with hD

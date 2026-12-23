@@ -203,7 +203,7 @@ run_cmd do
 
 section
 
-open MvPolynomial
+open MvPolynomial MeasureTheory
 
 @[expose] public noncomputable section
 
@@ -259,7 +259,7 @@ theorem bohnenblustHille {σ : Type*} [Finite σ] {m : ℕ} {P : MvPolynomial σ
 theorem theorem1 {m n : ℕ} (hm : 1 < m) (P : MvPolynomial (Fin n) ℂ)
     (hP : P.IsHomogeneous m) :
     (∑ α ∈ P.support, ‖P.coeff α‖ ^ (2 * m / (m + 1) : ℝ)) ^ ((m + 1) / (2 * m) : ℝ) ≤
-      (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) * supNorm P := by
+      (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) * supNorm P  := by
   sorry
 
 /-- The infimum in the definition of `S(m, n)` is attained: `|||P|||₁ ≤ S(m, n) ‖P‖_∞`. -/
@@ -277,7 +277,7 @@ theorem sidonConst_one {n : ℕ} (hn : 1 ≤ n) : sidonConst 1 n = 1 := by
 (the paper supposes also `n > 1`, which is not needed). -/
 theorem corollary1 {m n : ℕ} (hm : 1 < m) :
     sidonConst m n ≤ (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) * √m * √2 ^ (m - 1) *
-      ((n + m - 1).choose m : ℝ) ^ (((m : ℝ) - 1) / (2 * m)) := by
+      ((n + m - 1).choose m : ℝ) ^ (((m : ℝ) - 1) / (2 * m))  := by
   sorry
 
 /-- Inequality (8), the trivial estimate `S(m, n) ≤ binom(n+m-1, m)^{1/2}`. -/
@@ -308,6 +308,8 @@ run_cmd do
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
+
+open MvPolynomial
 
 @[expose] public noncomputable section
 
@@ -341,7 +343,7 @@ run_cmd do
 
 section
 
-open MvPolynomial Filter Topology
+open MvPolynomial Finset Filter Topology
 
 @[expose] public noncomputable section
 
@@ -349,7 +351,7 @@ namespace BohnenblustHille
 
 /-- **Lemma 3** (F. Wiener). If `‖P‖_∞ ≤ 1` and `P = ∑ P_m` is the expansion in homogeneous
 polynomials, then `‖P_m‖_∞ ≤ 1 - |P_0|²` for every `m > 0`. -/
-theorem wiener {σ : Type*} [Finite σ] {P : MvPolynomial σ ℂ} (hP : supNorm P ≤ 1) {m : ℕ}
+theorem wiener {σ : Type*} {P : MvPolynomial σ ℂ} (hP : supNorm P ≤ 1) {m : ℕ}
     (hm : 0 < m) : supNorm (homogeneousComponent m P) ≤ 1 - ‖P.coeff 0‖ ^ 2 := by
   sorry
 
@@ -361,13 +363,13 @@ theorem isGreatest_bohrRadius {n : ℕ} (hn : 1 ≤ n) :
       (bohrRadius n) := by
   sorry
 
-/-- The theorem of M. Riesz, I. Schur and F. Wiener: the classical Bohr radius is `1/3`. -/
-theorem bohrRadius_one : bohrRadius 1 = 1 / 3 := by
-  sorry
-
 /-- The left inequality in (9), of Boas and Khavinson: `K_n ≥ (1/3) √(1/n)`. -/
 theorem one_third_mul_sqrt_le_bohrRadius {n : ℕ} (hn : 1 ≤ n) :
     1 / 3 * √(1 / n) ≤ bohrRadius n := by
+  sorry
+
+/-- The theorem of M. Riesz, I. Schur and F. Wiener: the classical Bohr radius is `1/3`. -/
+theorem bohrRadius_one : bohrRadius 1 = 1 / 3 := by
   sorry
 
 /-- **Theorem 2.** `K_n ≥ γ √(log n / n)` for an absolute constant `γ > 0`. -/
@@ -407,7 +409,7 @@ run_cmd do
 
 section
 
-open MvPolynomial
+open MvPolynomial Finset Filter
 
 @[expose] public noncomputable section
 
@@ -515,6 +517,8 @@ run_cmd do
 section
 
 open Finset Filter Topology
+
+open scoped ArithmeticFunction.Omega
 
 @[expose] public noncomputable section
 
