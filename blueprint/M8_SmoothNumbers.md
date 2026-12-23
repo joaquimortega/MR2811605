@@ -14,3 +14,4 @@ Tau Ceti `NumberTheory/Chebyshev/Mertens/Basic.lean` has Mertens' theorems on `N
 * Item 3: in the step, `p` divides `p n'` and the double counting is `sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow`; the bound on the number of prime factors `> z` is a private lemma.
 * Item 4: Rankin's weight is built as a monoid homomorphism `ℕ →* ℝ` (private `rankinWeight`), and Mathlib's Euler product over `primesBelow (N + 1)` is used; `(1-u)⁻¹ ≤ 1 + 2u ≤ e^{2u}`.
 * Item 5: the exponent vector is indexed by `Fin w`, `i ↦ v_{i+1}(k)`.
+* The injection `n ↦ pn` of item 3 is the private lemma `card_smoothWindow_div_le`; the Euler product bound of item 4 is `sum_rankinWeight_le`.

@@ -1,4 +1,4 @@
-# M5. Bohr radius, lower estimates (`BohrRadius.lean`), Section 4
+# M5. Bohr radius, lower estimates (`BohrRadius.lean`, `BohrRadiusLower.lean`), Section 4
 **Lemma 3 (Wiener).** Let z be a point of the closed polydisc and `q(λ) = P(λz) = Σ_m P_m(z) λ^m`, `|q| ≤ 1` on the closed disc. Let ω be a primitive m-th root of 1; `(1/m)Σ_{t<m} q(ω^t λ) = Σ_{m | j} P_j(z)λ^j = G(λ^m)`, with `G(u) = Σ_i P_{im}(z)u^i`, a polynomial, `|G| ≤ 1` in the closed disc (every u is some λ^m), `G(0) = P_0`, `G'(0) = P_m(z)`.
 Schwarz–Pick at 0: `|G'(0)| ≤ 1 - |G(0)|²`. Tau Ceti `SchwarzPick/Derivative.lean`, `norm_deriv_div_one_sub_norm_sq_le`, needs a map into the *open* disc: apply it to `sG`, 0 < s < 1, and let s → 1. (Or: by the maximum principle either G is constant of modulus 1, or it maps into the open disc.) Alternative without polynomials in u: `supNorm_weightedHomogeneousComponent_le`-type averages.
 **The definition.** For r > 0 the property "`Σ‖a_α z^α‖ ≤ ‖P‖` for all `‖z_i‖ < r`" is equivalent to `Σ|a_α| r^{|α|} ≤ ‖P‖` (z = (s,…,s), s → r; conversely monotonicity). The set S of these r is: an interval starting at 0 (monotone), closed on the right (if `‖z_i‖ < sSup S` for all i, take the largest `‖z_i‖` and r ∈ S above it; no continuity), bounded by 1 (P = z_1 needs n ≥ 1), nonempty (Proposition below with r = 1/(3n), or `one_third_mul_sqrt_le_bohrRadius`). So `sSup S ∈ S`. Order of the file: the criterion in the form `r ∈ S`, (9) left, `isGreatest_bohrRadius`, the rest.
@@ -26,5 +26,7 @@ The Lean proofs follow this document. Differences and details:
 * Lemma 3: z is taken on the torus (`supNorm_le_of_forall_torus`), `G` is the `Polynomial ℂ` with `G.coeff k = P_{km}(z)`, and Schwarz–Pick is applied to `tG`, `t → 1`.
 * `K_n ≤ 1/3`: on the circle the partial sum is exactly `(a-w)/(1-aw) + (1-a²) w (aw)^M/(1-aw)`.
 * Theorem 2 has `γ = 1/(32√e)`.
-* `(n/m)^m ≤ D` is the public lemma `div_pow_le_choose`, also used in M6.
+* `(n/m)^m ≤ D` is the public lemma `div_pow_le_choose`; its consequence `D^{(m-1)/(2m)} √(n/m) ≤ √D` is `rpow_choose_mul_sqrt_div_le`, also used in M6. Both are in `BohrRadiusLower.lean`.
+* Two files: `BohrRadiusLower.lean` has Theorem 2 and `b(n) ≥ 1/√2 + o(1)`; `BohrRadius.lean` has the rest.
+* Lemma 3: the average over the roots of unity is Tau Ceti's `IsPrimitiveRoot.sum_range_pow_pow_eq`.
 * SIMPLIFICATION (not formalized): Lemma 3 also follows from Parseval applied to `f(λ)(1+βλ^m)`, `f(λ) = P(λz)`, with `|β| = |c_0|` and `βc_0` in the phase of `c_m`.

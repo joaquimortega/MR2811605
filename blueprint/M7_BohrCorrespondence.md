@@ -18,3 +18,4 @@ The paper works with polynomials in `z_j = p_j^{-s}`. A point (z_p) of the polyd
 * Projections: the averaging step is a private lemma for a finite set `A` and a bound valid for all `χ`; the induction on the `g_i` uses it.
 * Coefficients: by the projections with `g = v_p`, `p ≤ N`, not by the mean value of `|Q|²`.
 * The results from `norm_sum_mul_le_dirichletSup` on depend on the statements of `Polydisc.lean`.
+* The polynomial is the private `bohrPoly`; the bound on the torus is `norm_eval_bohrPoly_le`. The three completely multiplicative functions (values at primes, `n^{-s}`, the twists by roots of unity) come from one private lemma, `exists_hom_of_forall_ne_zero`.

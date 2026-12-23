@@ -14,7 +14,10 @@ public import TauCeti.Analysis.Fourier.Kronecker
 Following Bohr, `n^{-s}` is a monomial in the variables `p^{-s}`, `p` prime. Instead of polynomials
 in these variables we use the completely multiplicative functions `χ : ℕ →*₀ ℂ`, which are given by
 their values at the primes. The sup norm of a Dirichlet polynomial on the imaginary axis is its
-sup norm for all the `χ` with `|χ(p)| ≤ 1`; this is Kronecker's theorem.
+sup norm for all the `χ` with `|χ(p)| ≤ 1` (Kronecker's theorem and the maximum principle). This
+gives the bounds for its parts defined by completely additive functions and for its coefficients,
+and the attainment of the Sidon constant `S(N)`. This is the step "following Bohr, we set
+`z_j = p_j^{-s}`" of the proof of Theorem 3 of the paper.
 -/
 
 open Finset
@@ -23,25 +26,31 @@ open Finset
 
 namespace BohnenblustHille
 
+/-- A function which is multiplicative on the nonzero integers, with the value at `0` replaced by
+`0`, is completely multiplicative. -/
+private lemma exists_hom_of_forall_ne_zero (f : ℕ → ℂ) (h1 : f 1 = 1)
+    (hf : ∀ m n, m ≠ 0 → n ≠ 0 → f (m * n) = f m * f n) :
+    ∃ χ : ℕ →*₀ ℂ, ∀ n : ℕ, n ≠ 0 → χ n = f n := by
+  refine ⟨{ toFun := fun n ↦ if n = 0 then 0 else f n
+            map_zero' := by simp
+            map_one' := by simp [h1]
+            map_mul' := fun m n ↦ ?_ }, fun n hn ↦ ite_eq_right hn⟩
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  simp only [mul_eq_zero, hm, hn, or_self, ite_false, hf m n hm hn]
+
 /-- The completely multiplicative function with given values at the primes. -/
 theorem exists_monoidWithZeroHom_apply_prime (u : ℕ → ℂ) :
     ∃ χ : ℕ →*₀ ℂ, (∀ p, p.Prime → χ p = u p) ∧
       ∀ n, n ≠ 0 → χ n = n.factorization.prod fun p k ↦ u p ^ k := by
-  classical
-  refine ⟨{ toFun := fun n ↦ if n = 0 then 0 else n.factorization.prod fun p k ↦ u p ^ k
-            map_zero' := by simp
-            map_one' := by simp
-            map_mul' := fun m n ↦ ?_ }, fun p hp ↦ ?_, fun n hn ↦ ?_⟩
-  · rcases eq_or_ne m 0 with rfl | hm
-    · simp
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    simp only [mul_eq_zero, hm, hn, or_self, ite_false]
-    rw [Nat.factorization_mul hm hn,
-      Finsupp.prod_add_index' (by simp) (by intros; exact pow_add _ _ _)]
-  · change (if p = 0 then (0 : ℂ) else _) = _
-    rw [ite_eq_right hp.ne_zero, hp.factorization, Finsupp.prod_single_index (by simp), pow_one]
-  · exact ite_eq_right hn
+  obtain ⟨χ, hχ⟩ := exists_hom_of_forall_ne_zero
+    (fun n ↦ n.factorization.prod fun p k ↦ u p ^ k) (by simp) fun m n hm hn ↦ by
+      rw [Nat.factorization_mul hm hn,
+        Finsupp.prod_add_index' (by simp) (by intros; exact pow_add _ _ _)]
+  refine ⟨χ, fun p hp ↦ ?_, hχ⟩
+  rw [hχ p hp.ne_zero, hp.factorization, Finsupp.prod_single_index (by simp), pow_one]
 
 /-- The values of a Dirichlet polynomial on the imaginary axis are bounded. -/
 theorem bddAbove_range_norm_dirichletPoly (a : ℕ → ℂ) (N : ℕ) :
@@ -54,26 +63,23 @@ theorem bddAbove_range_norm_dirichletPoly (a : ℕ → ℂ) (N : ℕ) :
 
 /-- `|Q(it)| ≤ ‖Q‖_∞` for every real `t`. -/
 theorem norm_dirichletPoly_le_dirichletSup (a : ℕ → ℂ) (N : ℕ) (t : ℝ) :
-    ‖dirichletPoly a N (t * Complex.I)‖ ≤ dirichletSup a N := by
-  exact le_ciSup (bddAbove_range_norm_dirichletPoly a N) t
+    ‖dirichletPoly a N (t * Complex.I)‖ ≤ dirichletSup a N :=
+  le_ciSup (bddAbove_range_norm_dirichletPoly a N) t
 
 /-- The norm `‖Q‖_∞` is nonnegative. -/
-theorem dirichletSup_nonneg (a : ℕ → ℂ) (N : ℕ) : 0 ≤ dirichletSup a N := by
-  exact Real.iSup_nonneg fun _ ↦ norm_nonneg _
+theorem dirichletSup_nonneg (a : ℕ → ℂ) (N : ℕ) : 0 ≤ dirichletSup a N :=
+  Real.iSup_nonneg fun _ ↦ norm_nonneg _
 
 /-- `n ↦ n^{-s}`, with value `0` at `0` (also for `s = 0`). -/
-private lemma exists_cpow_hom (s : ℂ) : ∃ χ : ℕ →*₀ ℂ, ∀ n : ℕ, n ≠ 0 → χ n = (n : ℂ) ^ (-s) := by
-  classical
-  refine ⟨{ toFun := fun n ↦ if n = 0 then 0 else (n : ℂ) ^ (-s)
-            map_zero' := by simp
-            map_one' := by simp
-            map_mul' := fun m n ↦ ?_ }, fun n hn ↦ ite_eq_right hn⟩
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  simp only [mul_eq_zero, hm, hn, or_self, ite_false]
-  rw [Nat.cast_mul, Complex.natCast_mul_cpow]
+private lemma exists_cpow_hom (s : ℂ) : ∃ χ : ℕ →*₀ ℂ, ∀ n : ℕ, n ≠ 0 → χ n = (n : ℂ) ^ (-s) :=
+  exists_hom_of_forall_ne_zero _ (by simp) fun m n _ _ ↦ by
+    rw [Nat.cast_mul, Complex.natCast_mul_cpow]
+
+/-- The Dirichlet polynomial at `s` is the sum with the completely multiplicative `n ↦ n^{-s}`. -/
+private lemma dirichletPoly_eq_sum_mul (a : ℕ → ℂ) (N : ℕ) {s : ℂ} {χ : ℕ →*₀ ℂ}
+    (hχ : ∀ n : ℕ, n ≠ 0 → χ n = (n : ℂ) ^ (-s)) :
+    dirichletPoly a N s = ∑ n ∈ Icc 1 N, a n * χ n :=
+  sum_congr rfl fun n hn ↦ by rw [hχ n (by rw [mem_Icc] at hn; omega)]
 
 /-- A completely multiplicative function at `n ≤ N` is a monomial in its values at the primes. -/
 private lemma apply_eq_prod_primesLE (N : ℕ) (χ : ℕ →*₀ ℂ) {n : ℕ} (hn : n ∈ Icc 1 N) :
@@ -91,7 +97,7 @@ private lemma apply_eq_prod_primesLE (N : ℕ) (χ : ℕ →*₀ ℂ) {n : ℕ} 
 
 /-- The logarithms of distinct primes are linearly independent over `ℤ`, in the form needed for
 Kronecker's theorem. -/
-private theorem eq_zero_of_sum_mul_log_prime_eq_zero (J : Finset ℕ)
+private lemma eq_zero_of_sum_mul_log_prime_eq_zero (J : Finset ℕ)
     (hJ : ∀ p ∈ J, p.Prime) (k : J → ℤ)
     (h : ∑ p : J, (k p : ℝ) * (-Real.log (p : ℕ) / (2 * Real.pi)) = 0) : k = 0 := by
   have h0 : ∑ p : J, (k p : ℝ) * Real.log (p : ℕ) = 0 := by
@@ -129,29 +135,27 @@ private theorem eq_zero_of_sum_mul_log_prime_eq_zero (J : Finset ℕ)
   simp only [Pi.zero_apply]
   omega
 
-/-- **Bohr's correspondence**: `|∑_{n ≤ N} a_n χ(n)| ≤ sup_t |∑_{n ≤ N} a_n n^{-it}|` for every
-completely multiplicative `χ` with `|χ(p)| ≤ 1`. -/
-theorem norm_sum_mul_le_dirichletSup (a : ℕ → ℂ) (N : ℕ) (χ : ℕ →*₀ ℂ)
-    (hχ : ∀ p, p.Prime → ‖χ p‖ ≤ 1) :
-    ‖∑ n ∈ Icc 1 N, a n * χ n‖ ≤ dirichletSup a N := by
-  classical
-  let P : MvPolynomial (Nat.primesLE N) ℂ := ∑ n ∈ Icc 1 N,
-    MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun p : Nat.primesLE N ↦
-      n.factorization p) (a n)
-  have hP : ∀ z, MvPolynomial.eval z P =
-      ∑ n ∈ Icc 1 N, a n * ∏ p : Nat.primesLE N, z p ^ n.factorization p := by
-    intro z
-    simp only [P, map_sum, MvPolynomial.eval_monomial]
-    refine sum_congr rfl fun n _ ↦ ?_
-    rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]; rfl
-  have hχP : ∀ χ : ℕ →*₀ ℂ, ∑ n ∈ Icc 1 N, a n * χ n =
-      MvPolynomial.eval (fun p : Nat.primesLE N ↦ χ p) P := by
-    intro χ
-    rw [hP]; exact sum_congr rfl fun n hn ↦ by rw [apply_eq_prod_primesLE N χ hn]
+/-- The polynomial `∑_{n ≤ N} a_n ∏_{p ≤ N} z_p^{v_p(n)}` in the variables `z_p`, `p ≤ N` prime:
+Bohr's lift of the Dirichlet polynomial. -/
+private def bohrPoly (a : ℕ → ℂ) (N : ℕ) : MvPolynomial (Nat.primesLE N) ℂ :=
+  ∑ n ∈ Icc 1 N, MvPolynomial.monomial
+    (Finsupp.equivFunOnFinite.symm fun p : Nat.primesLE N ↦ n.factorization p) (a n)
+
+/-- The value of Bohr's lift at `(χ(p))_p` is `∑_{n ≤ N} a_n χ(n)`. -/
+private lemma eval_bohrPoly (a : ℕ → ℂ) (N : ℕ) (χ : ℕ →*₀ ℂ) :
+    MvPolynomial.eval (fun p : Nat.primesLE N ↦ χ p) (bohrPoly a N) =
+      ∑ n ∈ Icc 1 N, a n * χ n := by
+  simp only [bohrPoly, map_sum, MvPolynomial.eval_monomial]
+  refine sum_congr rfl fun n hn ↦ ?_
+  rw [apply_eq_prod_primesLE N χ hn, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  rfl
+
+/-- On the torus, Bohr's lift is bounded by `‖Q‖_∞`: by Kronecker's theorem the points
+`(p^{-it})_p` are dense. -/
+private lemma norm_eval_bohrPoly_le (a : ℕ → ℂ) (N : ℕ) {z : Nat.primesLE N → ℂ}
+    (hz : ∀ p, ‖z p‖ = 1) : ‖MvPolynomial.eval z (bohrPoly a N)‖ ≤ dirichletSup a N := by
   have hJ : ∀ p : Nat.primesLE N, (p : ℕ).Prime := fun p ↦ (Nat.mem_primesLE.1 p.property).2
-  rw [hχP]
-  refine (norm_eval_le_supNorm P fun p ↦ hχ p (hJ p)).trans ?_
-  refine supNorm_le_of_forall_torus P fun z hz ↦ ?_
+  set P := bohrPoly a N with hP
   -- the points of the line
   have hline : ∀ t : ℝ, ‖MvPolynomial.eval (torusPoint fun p : Nat.primesLE N ↦
       ((0 + -Real.log (p : ℕ) / (2 * Real.pi) * t : ℝ) : AddCircle (1 : ℝ))) P‖ ≤
@@ -167,19 +171,14 @@ theorem norm_sum_mul_le_dirichletSup (a : ℕ → ℂ) (N : ℕ) (χ : ℕ →*�
       congr 1
       have := Real.pi_pos
       push_cast; field_simp; ring
-    rw [e, ← hχP]
-    have e2 : ∑ n ∈ Icc 1 N, a n * χt n = dirichletPoly a N (t * Complex.I) :=
-      sum_congr rfl fun n hn ↦ by rw [hχt n (by rw [mem_Icc] at hn; omega)]
-    rw [e2]
+    rw [e, hP, eval_bohrPoly, ← dirichletPoly_eq_sum_mul a N hχt]
     exact norm_dirichletPoly_le_dirichletSup a N t
   have hd := (TauCeti.AddCircle.denseRange_coe_add_mul_iff (p := (1 : ℝ)) one_ne_zero
     (fun _ : Nat.primesLE N ↦ 0) fun p ↦ -Real.log (p : ℕ) / (2 * Real.pi)).2 (
       eq_zero_of_sum_mul_log_prime_eq_zero _ (fun _ hp ↦ (Nat.mem_primesLE.1 hp).2))
   have hcont : Continuous fun x : UnitAddTorus (Nat.primesLE N) ↦
-      ‖MvPolynomial.eval (torusPoint x) P‖ := by
-    refine ((MvPolynomial.continuous_eval P).comp ?_).norm
-    exact continuous_pi fun i ↦
-      continuous_subtypeVal.comp (AddCircle.continuous_toCircle.comp (continuous_apply i))
+      ‖MvPolynomial.eval (torusPoint x) P‖ :=
+    ((MvPolynomial.continuous_eval P).comp continuous_torusPoint).norm
   have hall : ∀ x : UnitAddTorus (Nat.primesLE N), ‖MvPolynomial.eval (torusPoint x) P‖ ≤
       dirichletSup a N := fun x ↦
     hd.induction_on (p := fun x ↦ ‖MvPolynomial.eval (torusPoint x) P‖ ≤ dirichletSup a N) x
@@ -192,13 +191,20 @@ theorem norm_sum_mul_le_dirichletSup (a : ℕ → ℂ) (N : ℕ) (χ : ℕ →*�
   have := hall x
   rwa [show torusPoint x = z from funext hx] at this
 
+/-- **Bohr's correspondence**: `|∑_{n ≤ N} a_n χ(n)| ≤ sup_t |∑_{n ≤ N} a_n n^{-it}|` for every
+completely multiplicative `χ` with `|χ(p)| ≤ 1`. -/
+theorem norm_sum_mul_le_dirichletSup (a : ℕ → ℂ) (N : ℕ) (χ : ℕ →*₀ ℂ)
+    (hχ : ∀ p, p.Prime → ‖χ p‖ ≤ 1) :
+    ‖∑ n ∈ Icc 1 N, a n * χ n‖ ≤ dirichletSup a N := by
+  rw [← eval_bohrPoly]
+  exact (norm_eval_le_supNorm (bohrPoly a N) fun p ↦ hχ p (Nat.mem_primesLE.1 p.property).2).trans
+    (supNorm_le_of_forall_torus (bohrPoly a N) fun _ ↦ norm_eval_bohrPoly_le a N)
+
 /-- A Dirichlet polynomial is bounded in the right half-plane by its norm on the imaginary axis. -/
 theorem norm_dirichletPoly_le_of_re_nonneg (a : ℕ → ℂ) (N : ℕ) {s : ℂ} (hs : 0 ≤ s.re) :
     ‖dirichletPoly a N s‖ ≤ dirichletSup a N := by
   obtain ⟨χ, hχ⟩ := exists_cpow_hom s
-  have e : dirichletPoly a N s = ∑ n ∈ Icc 1 N, a n * χ n :=
-    sum_congr rfl fun n hn ↦ by rw [hχ n (by rw [mem_Icc] at hn; omega)]
-  rw [e]
+  rw [dirichletPoly_eq_sum_mul a N hχ]
   refine norm_sum_mul_le_dirichletSup a N χ fun p hp ↦ ?_
   rw [hχ p hp.ne_zero, Complex.norm_natCast_cpow_of_pos hp.pos]
   exact Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast hp.one_le) (by simpa using hs)
@@ -210,24 +216,20 @@ private lemma norm_sum_filter_le_of_forall (a : ℕ → ℂ) {A : Finset ℕ} {B
     (g : ℕ → ℕ) (hg : ∀ m n, m ≠ 0 → n ≠ 0 → g (m * n) = g m + g n) (c : ℕ) (χ : ℕ →*₀ ℂ)
     (hχ : ∀ p, p.Prime → ‖χ p‖ ≤ 1) :
     ‖∑ n ∈ A with g n = c, a n * χ n‖ ≤ B := by
-  classical
   set M := A.sup g + c + 1
   set ζ := Complex.exp (2 * Real.pi * Complex.I / M)
   have hζ : IsPrimitiveRoot ζ M := Complex.isPrimitiveRoot_exp M (by omega)
   have hζ1 : ‖ζ‖ = 1 := hζ.norm'_eq_one (by omega)
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (by omega)
   have g1 : g 1 = 0 := by have := hg 1 1 one_ne_zero one_ne_zero; simpa using this
-  let χt : ℕ → ℕ →*₀ ℂ := fun t ↦
-    { toFun := fun n ↦ χ n * ζ ^ (t * g n)
-      map_zero' := by simp
-      map_one' := by simp [g1]
-      map_mul' := fun m n ↦ by
-        rcases eq_or_ne m 0 with rfl | hm
-        · simp
-        rcases eq_or_ne n 0 with rfl | hn
-        · simp
-        rw [map_mul, hg m n hm hn, mul_add, pow_add]; ring }
-  have hχt : ∀ t n, χt t n = χ n * ζ ^ (t * g n) := fun _ _ ↦ rfl
+  have hex : ∀ t, ∃ χ' : ℕ →*₀ ℂ, ∀ n : ℕ, n ≠ 0 → χ' n = χ n * ζ ^ (t * g n) := fun t ↦
+    exists_hom_of_forall_ne_zero _ (by simp [g1]) fun m n hm hn ↦ by
+      rw [map_mul, hg m n hm hn, mul_add, pow_add]; ring
+  choose χt hχt0 using hex
+  have hχt : ∀ t n, χt t n = χ n * ζ ^ (t * g n) := fun t n ↦ by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    exact hχt0 t n hn
   have hbt : ∀ t, ‖(ζ ^ (t * c))⁻¹ * ∑ n ∈ A, a n * χt t n‖ ≤ B := fun t ↦ by
     rw [norm_mul, norm_inv, norm_pow, hζ1, one_pow, inv_one, one_mul]
     exact hB _ fun p hp ↦ by rw [hχt, norm_mul, norm_pow, hζ1, one_pow, mul_one]; exact hχ p hp
@@ -262,9 +264,8 @@ polynomial with `g(n) = c` satisfies the same bound. -/
 theorem norm_sum_filter_mul_le_dirichletSup (a : ℕ → ℂ) (N : ℕ) (g : ℕ → ℕ)
     (hg : ∀ m n, m ≠ 0 → n ≠ 0 → g (m * n) = g m + g n) (c : ℕ) (χ : ℕ →*₀ ℂ)
     (hχ : ∀ p, p.Prime → ‖χ p‖ ≤ 1) :
-    ‖∑ n ∈ Icc 1 N with g n = c, a n * χ n‖ ≤ dirichletSup a N := by
-  exact norm_sum_filter_le_of_forall a
-    (fun χ hχ ↦ norm_sum_mul_le_dirichletSup a N χ hχ) g hg c χ hχ
+    ‖∑ n ∈ Icc 1 N with g n = c, a n * χ n‖ ≤ dirichletSup a N :=
+  norm_sum_filter_le_of_forall a (norm_sum_mul_le_dirichletSup a N) g hg c χ hχ
 
 /-- The same for finitely many completely additive functions. -/
 theorem norm_sum_filter_forall_mul_le_dirichletSup {ι : Type*} (S : Finset ι) (a : ℕ → ℂ)
@@ -285,7 +286,6 @@ theorem norm_sum_filter_forall_mul_le_dirichletSup {ι : Type*} (S : Finset ι) 
 /-- `|a_n| ≤ ‖∑_{n ≤ N} a_n n^{-s}‖_∞`. -/
 theorem norm_coeff_le_dirichletSup (a : ℕ → ℂ) {n N : ℕ} (hn : n ∈ Icc 1 N) :
     ‖a n‖ ≤ dirichletSup a N := by
-  classical
   obtain ⟨χ, h1, h2⟩ := exists_monoidWithZeroHom_apply_prime fun _ ↦ 1
   have h := norm_sum_filter_forall_mul_le_dirichletSup (Nat.primesLE N) a N
     (fun p m ↦ m.factorization p)
@@ -299,13 +299,12 @@ theorem norm_coeff_le_dirichletSup (a : ℕ → ℂ) {n N : ℕ} (hn : n ∈ Icc
     refine Nat.eq_of_factorization_eq (by omega) (by omega) fun p ↦ ?_
     by_cases hp : p ∈ Nat.primesLE N
     · exact h p hp
-    · have hz : ∀ k, 1 ≤ k → k ≤ N → k.factorization p = 0 := fun k _ hkN ↦ by
-        by_contra h0
-        have hm : p ∈ k.primeFactors := by
-          rw [← Nat.support_factorization]; exact Finsupp.mem_support_iff.2 h0
-        exact hp (Nat.mem_primesLE.2 ⟨(Nat.le_of_mem_primeFactors hm).trans hkN,
-          Nat.prime_of_mem_primeFactors hm⟩)
-      rw [hz m hm.1 hm.2, hz n hn.1 hn.2]
+    · have hz : ∀ k ≤ N, k.factorization p = 0 := fun k hkN ↦ by
+        rcases le_or_gt p N with h | h
+        · exact Nat.factorization_eq_zero_of_not_prime _ fun hp' ↦
+            hp (Nat.mem_primesLE.2 ⟨h, hp'⟩)
+        · exact Nat.factorization_eq_zero_of_lt (hkN.trans_lt h)
+      rw [hz m hm.2, hz n hn.2]
   rw [e, sum_singleton, h2 n (by rw [mem_Icc] at hn; omega)] at h
   simpa [Finsupp.prod] using h
 
@@ -322,7 +321,7 @@ theorem isLeast_dirichletSidon (N : ℕ) :
 
 /-- `∑_{n ≤ N} |a_n| ≤ S(N) ‖∑_{n ≤ N} a_n n^{-s}‖_∞`. -/
 theorem sum_norm_le_dirichletSidon_mul (a : ℕ → ℂ) (N : ℕ) :
-    ∑ n ∈ Icc 1 N, ‖a n‖ ≤ dirichletSidon N * dirichletSup a N := by
-  exact (isLeast_dirichletSidon N).1.2 a
+    ∑ n ∈ Icc 1 N, ‖a n‖ ≤ dirichletSidon N * dirichletSup a N :=
+  (isLeast_dirichletSidon N).1.2 a
 
 end BohnenblustHille

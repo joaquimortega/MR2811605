@@ -5,14 +5,18 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BohnenblustHille.BohrRadius
+public import BohnenblustHille.BohrRadiusLower
 public import BohnenblustHille.RandomSigns
 
 /-!
 # The Bohr radius of the polydisc: upper estimates
 
-Random homogeneous polynomials (Salem–Zygmund, Kahane) and their consequences: the right inequality
-in (9), of Boas and Khavinson, formula (10), and the optimality of Corollary 1.
+Section 4 of the paper and the remark after (8). For every `m`-homogeneous polynomial there is a
+choice of signs of its coefficients with `‖∑ ε_α c_α z^α‖_∞ ≤ 2 (2 n log(35 m) ∑ |c_α|²)^{1/2}`
+(the inequality of Salem–Zygmund and Kahane), proved with the signs of `RandomSigns.lean` on the net
+of the `35m`-th roots of unity and Schwarz's lemma. Consequences: the right inequality in (9), of
+Boas and Khavinson, formula (10), the optimality of Corollary 1 and of the exponent `2m/(m+1)`
+in (3).
 -/
 
 open MvPolynomial Finset Filter
@@ -36,75 +40,62 @@ private lemma support_and_coeff_sum_monomial {σ : Type*} (s : Finset (σ →₀
   · simp [hβ, hc β hβ]
   · simp [hβ]
 
-/-- **Random homogeneous polynomials**: for every family `(c_α)` of coefficients, `|α| = m`, there
-are signs such that `‖∑ ε_α c_α z^α‖_∞ ≤ 2 (2 n log(35 m) ∑ |c_α|²)^{1/2}`. -/
-theorem exists_signs_supNorm_le {m n : ℕ} (hm : 1 ≤ m) {P : MvPolynomial (Fin n) ℂ}
-    (hP : P.IsHomogeneous m) :
-    ∃ ε : (Fin n →₀ ℕ) → ℂ, (∀ α, ε α = 1 ∨ ε α = -1) ∧
-      supNorm (∑ α ∈ P.support, monomial α (ε α * P.coeff α)) ≤
-        2 * √(2 * n * Real.log (35 * m) * ∑ α ∈ P.support, ‖P.coeff α‖ ^ 2) := by
-  classical
-  set G := 35 * m with hGdef
-  have hG : 0 < G := by omega
-  -- the net
-  let r : (Fin n → Fin G) → Fin n → ℂ := fun w i ↦
-    Complex.exp (2 * Real.pi * Complex.I * ((w i : ℕ) : ℂ) / G)
-  have hr1 : ∀ w i, ‖r w i‖ = 1 := fun w i ↦ by
-    have : 2 * Real.pi * Complex.I * ((w i : ℕ) : ℂ) / G =
-        ((2 * Real.pi * (w i : ℕ) / G : ℝ) : ℂ) * Complex.I := by push_cast; ring
-    simp only [r]; rw [this, Complex.norm_exp_ofReal_mul_I]
-  let v : (Fin n → Fin G) → P.support → ℝ := fun w α ↦
-    (P.coeff α * ∏ i, r w i ^ (α : Fin n →₀ ℕ) i).re
-  set V := ∑ α ∈ P.support, ‖P.coeff α‖ ^ 2 with hV
-  have hcard : (univ : Finset (Fin n → Fin G)).card = G ^ n := by simp
-  obtain ⟨ε, hε, h⟩ := exists_signs_sum_le (s := univ) v (V := V) (fun w _ ↦ by
-    rw [hV, ← sum_coe_sort P.support]
-    refine sum_le_sum fun α _ ↦ ?_
-    rw [← sq_abs]
-    gcongr
-    refine (Complex.abs_re_le_norm _).trans (le_of_eq ?_)
-    rw [norm_mul, norm_prod]
-    simp [hr1])
-  let ε' : (Fin n →₀ ℕ) → ℂ := fun α ↦ if hα : α ∈ P.support then (ε ⟨α, hα⟩ : ℂ) else 1
-  have hε' : ∀ α, ε' α = 1 ∨ ε' α = -1 := fun α ↦ by
-    simp only [ε']
-    split_ifs with hα
-    · rcases hε ⟨α, hα⟩ with h | h <;> simp [h]
-    · simp
-  refine ⟨ε', hε', ?_⟩
-  set Q := ∑ α ∈ P.support, monomial α (ε' α * P.coeff α) with hQ
-  have hQh : Q.IsHomogeneous m := by
-    refine IsHomogeneous.sum _ _ _ fun α hα ↦ isHomogeneous_monomial _ ?_
-    have h := hP (mem_support_iff.1 hα)
-    rw [← h, Finsupp.degree_eq_weight_one]; rfl
-  have hQe : ∀ w, (eval (r w) Q).re = ∑ α, ε α * v w α := by
-    intro w
-    rw [hQ, map_sum, Complex.re_sum, ← sum_coe_sort P.support]
-    refine sum_congr rfl fun α _ ↦ ?_
-    simp only [eval_monomial, ε', v, α.property, dite_eq_left,
-      Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-    rw [mul_assoc, Complex.re_ofReal_mul]
-  set N := supNorm Q
+/-- Changing the signs of the coefficients of an `m`-homogeneous polynomial keeps the degree, the
+support and the moduli of the coefficients. -/
+private lemma signed_sum_monomial {σ : Type*} {m : ℕ} {P : MvPolynomial σ ℂ}
+    (hP : P.IsHomogeneous m) {ε : (σ →₀ ℕ) → ℂ} (hε : ∀ α, ε α = 1 ∨ ε α = -1) :
+    (∑ α ∈ P.support, monomial α (ε α * P.coeff α)).IsHomogeneous m ∧
+      (∑ α ∈ P.support, monomial α (ε α * P.coeff α)).support = P.support ∧
+      ∀ α ∈ P.support,
+        ‖(∑ α ∈ P.support, monomial α (ε α * P.coeff α)).coeff α‖ = ‖P.coeff α‖ := by
+  have hε1 : ∀ α, ‖ε α‖ = 1 := fun α ↦ by rcases hε α with h | h <;> simp [h]
+  obtain ⟨hs, hc⟩ := support_and_coeff_sum_monomial P.support (fun α ↦ ε α * P.coeff α)
+    fun α hα ↦ mul_ne_zero (norm_ne_zero_iff.1 (by rw [hε1]; exact one_ne_zero))
+      (mem_support_iff.1 hα)
+  refine ⟨IsHomogeneous.sum _ _ _ fun α hα ↦ isHomogeneous_monomial _
+    (hP.degree_eq_sum_deg_support hα).symm, hs, fun α hα ↦ ?_⟩
+  rw [hc α hα, norm_mul, hε1, one_mul]
+
+/-- The point of the net given by `w`: its coordinates are the `G`-th roots of unity `e^{2πiw_j/G}`.
+-/
+private def netPoint {n G : ℕ} (w : Fin n → Fin G) (i : Fin n) : ℂ :=
+  Complex.exp (2 * Real.pi * Complex.I * ((w i : ℕ) : ℂ) / G)
+
+private lemma norm_netPoint {n G : ℕ} (w : Fin n → Fin G) (i : Fin n) : ‖netPoint w i‖ = 1 := by
+  have : 2 * Real.pi * Complex.I * ((w i : ℕ) : ℂ) / G =
+      ((2 * Real.pi * (w i : ℕ) / G : ℝ) : ℂ) * Complex.I := by push_cast; ring
+  rw [netPoint, this, Complex.norm_exp_ofReal_mul_I]
+
+/-- The net of the `35m`-th roots of unity is fine enough for `m`-homogeneous polynomials: there is
+a point `w` of the net with `‖Q‖_∞ ≤ 2 Re Q(w)`, by Schwarz's lemma on a line through a maximum. -/
+private lemma exists_netPoint_supNorm_le {m n : ℕ} (hm : 1 ≤ m) {Q : MvPolynomial (Fin n) ℂ}
+    (hQ : Q.IsHomogeneous m) :
+    ∃ w : Fin n → Fin (35 * m), supNorm Q ≤ 2 * (eval (netPoint w) Q).re := by
+  have hG : 0 < 35 * m := by omega
+  set N := supNorm Q with hN
   have hN0 : 0 ≤ N := supNorm_nonneg Q
-  obtain ⟨z, hz1, hz⟩ := exists_torus_eval_eq_supNorm (by omega) hQh
+  obtain ⟨z, hz1, hz⟩ := exists_torus_eval_eq_supNorm (by omega) hQ
   choose w hw using fun i ↦ exists_norm_sub_exp_le hG (hz1 i)
-  have hw' : ∀ i, ‖z i - r w i‖ ≤ Real.pi / G := hw
+  have hw' : ∀ i, ‖z i - netPoint w i‖ ≤ Real.pi / (35 * m : ℕ) := hw
+  refine ⟨w, ?_⟩
   set R : ℝ := 35 / Real.pi with hR
   have hpi := Real.pi_pos
   have hR1 : 1 < R := by rw [hR, one_lt_div hpi]; linarith [Real.pi_lt_four]
-  let f : ℂ → ℂ := fun s ↦ eval (fun i ↦ r w i + s * (z i - r w i)) Q
+  let f : ℂ → ℂ := fun s ↦ eval (fun i ↦ netPoint w i + s * (z i - netPoint w i)) Q
   have hfd : Differentiable ℂ f := by
     simp only [f, eval_eq']; fun_prop
   have hfb : ∀ s ∈ Metric.ball (0 : ℂ) R, ‖f s‖ ≤ Real.exp 1 * N := by
     intro s hs
     rw [mem_ball_zero_iff] at hs
-    refine (norm_eval_le_pow_mul_supNorm hQh (r := 1 + 1 / m) (by positivity) fun i ↦ ?_).trans ?_
+    refine (norm_eval_le_pow_mul_supNorm hQ (r := 1 + 1 / m) (by positivity) fun i ↦ ?_).trans ?_
     · refine (norm_add_le _ _).trans ?_
-      rw [hr1, norm_mul]
+      rw [norm_netPoint, norm_mul]
       gcongr
-      calc ‖s‖ * ‖z i - r w i‖ ≤ R * (Real.pi / G) := by gcongr; exact hw' i
-        _ = 1 / m := by rw [hR, hGdef]; push_cast; field_simp
-    · gcongr
+      calc ‖s‖ * ‖z i - netPoint w i‖ ≤ R * (Real.pi / (35 * m : ℕ)) := by
+            gcongr; exact hw' i
+        _ = 1 / m := by rw [hR]; push_cast; field_simp
+    · rw [← hN]
+      gcongr
       have := Real.add_one_le_exp (1 / (m : ℝ))
       calc (1 + 1 / (m : ℝ)) ^ m ≤ Real.exp (1 / m) ^ m := by gcongr; linarith
         _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; congr 1; field_simp
@@ -116,10 +107,10 @@ theorem exists_signs_supNorm_le {m n : ℕ} (hm : 1 ≤ m) {P : MvPolynomial (Fi
       have := hfb 0 (by simpa using by linarith)
       linarith) (by simpa using hR1)
   have e1 : f 1 = N := by simp only [f]; rw [← hz]; congr 1; congr; funext i; ring
-  have e0 : f 0 = eval (r w) Q := by simp only [f]; congr 1; congr; funext i; ring
+  have e0 : f 0 = eval (netPoint w) Q := by simp only [f]; congr 1; congr; funext i; ring
   rw [e1, e0, dist_eq_norm, dist_zero_right, norm_one, mul_one] at hS
   have hre := (Complex.re_le_norm _).trans hS
-  rw [Complex.sub_re, Complex.ofReal_re, hQe] at hre
+  rw [Complex.sub_re, Complex.ofReal_re] at hre
   have hnum : 2 * (Real.exp 1 * N) / R ≤ N / 2 := by
     have h1 : 2 * (Real.exp 1 * N) / R = (2 * Real.exp 1 * Real.pi / 35) * N := by
       rw [hR]; field_simp
@@ -130,11 +121,46 @@ theorem exists_signs_supNorm_le {m n : ℕ} (hm : 1 ≤ m) {P : MvPolynomial (Fi
       linarith
     rw [h1]; calc _ ≤ 1 / 2 * N := by gcongr
       _ = _ := by ring
+  linarith
+
+/-- **Random homogeneous polynomials**: for every family `(c_α)` of coefficients, `|α| = m`, there
+are signs such that `‖∑ ε_α c_α z^α‖_∞ ≤ 2 (2 n log(35 m) ∑ |c_α|²)^{1/2}`. -/
+theorem exists_signs_supNorm_le {m n : ℕ} (hm : 1 ≤ m) {P : MvPolynomial (Fin n) ℂ}
+    (hP : P.IsHomogeneous m) :
+    ∃ ε : (Fin n →₀ ℕ) → ℂ, (∀ α, ε α = 1 ∨ ε α = -1) ∧
+      supNorm (∑ α ∈ P.support, monomial α (ε α * P.coeff α)) ≤
+        2 * √(2 * n * Real.log (35 * m) * ∑ α ∈ P.support, ‖P.coeff α‖ ^ 2) := by
+  let v : (Fin n → Fin (35 * m)) → P.support → ℝ := fun w α ↦
+    (P.coeff α * ∏ i, netPoint w i ^ (α : Fin n →₀ ℕ) i).re
+  set V := ∑ α ∈ P.support, ‖P.coeff α‖ ^ 2 with hV
+  obtain ⟨ε, hε, h⟩ := exists_signs_sum_le (s := univ) v (V := V) (fun w _ ↦ by
+    rw [hV, ← sum_coe_sort P.support]
+    refine sum_le_sum fun α _ ↦ ?_
+    rw [← sq_abs]
+    gcongr
+    refine (Complex.abs_re_le_norm _).trans (le_of_eq ?_)
+    rw [norm_mul, norm_prod]
+    simp [norm_netPoint])
+  let ε' : (Fin n →₀ ℕ) → ℂ := fun α ↦ if hα : α ∈ P.support then (ε ⟨α, hα⟩ : ℂ) else 1
+  have hε' : ∀ α, ε' α = 1 ∨ ε' α = -1 := fun α ↦ by
+    simp only [ε']
+    split_ifs with hα
+    · rcases hε ⟨α, hα⟩ with h | h <;> simp [h]
+    · simp
+  refine ⟨ε', hε', ?_⟩
+  obtain ⟨w, hw⟩ := exists_netPoint_supNorm_le hm (signed_sum_monomial hP hε').1
+  have hQe : (eval (netPoint w) (∑ α ∈ P.support, monomial α (ε' α * P.coeff α))).re =
+      ∑ α, ε α * v w α := by
+    rw [map_sum, Complex.re_sum, ← sum_coe_sort P.support]
+    refine sum_congr rfl fun α _ ↦ ?_
+    simp only [eval_monomial, ε', v, α.property, dite_eq_left,
+      Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+    rw [mul_assoc, Complex.re_ofReal_mul]
   have hfin := h w (mem_univ w)
-  rw [hcard] at hfin
-  have e3 : 2 * V * Real.log ((G ^ n : ℕ) : ℝ) = 2 * n * Real.log (35 * m) * V := by
-    rw [Nat.cast_pow, Real.log_pow, hGdef]; push_cast; ring
-  rw [e3] at hfin
+  have hcard : (univ : Finset (Fin n → Fin (35 * m))).card = (35 * m) ^ n := by simp
+  have e : 2 * V * Real.log (((35 * m) ^ n : ℕ) : ℝ) = 2 * n * Real.log (35 * m) * V := by
+    rw [Nat.cast_pow, Real.log_pow]; push_cast; ring
+  rw [hcard, e, ← hQe] at hfin
   linarith
 
 /-- The estimate for the Bohr radius given by random polynomials with the coefficients
@@ -142,7 +168,6 @@ theorem exists_signs_supNorm_le {m n : ℕ} (hm : 1 ≤ m) {P : MvPolynomial (Fi
 theorem bohrRadius_pow_le {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     (bohrRadius n * n) ^ m ≤
       2 * √(2 * n * Real.log (35 * m) * (m.factorial * (n : ℝ) ^ m)) := by
-  classical
   set P : MvPolynomial (Fin n) ℂ := (∑ i, X i) ^ m with hPdef
   have hP : P.IsHomogeneous m := by
     have := (IsHomogeneous.sum univ (fun i : Fin n ↦ (X i : MvPolynomial (Fin n) ℂ)) 1
@@ -174,20 +199,13 @@ theorem bohrRadius_pow_le {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     exact Nat.div_le_self _ _
   obtain ⟨ε, hε, h⟩ := exists_signs_supNorm_le hm hP
   set Q := ∑ α ∈ P.support, monomial α (ε α * P.coeff α) with hQ
-  have hε1 : ∀ α, ‖ε α‖ = 1 := fun α ↦ by rcases hε α with h | h <;> simp [h]
-  obtain ⟨hQs, hQco⟩ := support_and_coeff_sum_monomial P.support (fun α ↦ ε α * P.coeff α)
-    fun α hα ↦ mul_ne_zero (norm_ne_zero_iff.1 (by rw [hε1]; exact one_ne_zero))
-      (mem_support_iff.1 hα)
-  rw [← hQ] at hQs hQco
-  have hQc : ∀ α ∈ P.support, ‖Q.coeff α‖ = ‖P.coeff α‖ := fun α hα ↦ by
-    rw [hQco α hα, norm_mul, hε1, one_mul]
+  obtain ⟨-, hQs, hQc⟩ := signed_sum_monomial hP hε
+  rw [← hQ] at hQs hQc
   have hK := sum_norm_coeff_mul_pow_le hn (isGreatest_bohrRadius hn).1.1 le_rfl Q
   have e : ∑ α ∈ Q.support, ‖Q.coeff α‖ * bohrRadius n ^ α.degree = (bohrRadius n * n) ^ m := by
     rw [hQs, mul_pow, ← hsum, mul_sum]
     refine sum_congr rfl fun α hα ↦ ?_
-    have h := hP (mem_support_iff.1 hα)
-    have : α.degree = m := by rw [← h, Finsupp.degree_eq_weight_one]; rfl
-    rw [hQc α hα, this, mul_comm]
+    rw [hQc α hα, show α.degree = m from (hP.degree_eq_sum_deg_support hα).symm, mul_comm]
   rw [e] at hK
   refine hK.trans (h.trans ?_)
   have hl0 : 0 ≤ Real.log (35 * m) := Real.log_nonneg (by
@@ -267,6 +285,52 @@ private lemma log_thirtyFive_mul_le (m : ℕ) (hm : 6 ≤ m) : Real.log (35 * m)
   push_cast at this ⊢
   exact this
 
+private lemma exp_natCast_le_pow (k : ℕ) : Real.exp k ≤ 2.7182818286 ^ k := by
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
+  gcongr
+  exact Real.exp_one_lt_d9.le
+
+/-- `n / 36 ≤ log n` for `1 < n < 149`; then `1/3 ≤ 2 √(log n / n)`. -/
+private lemma div_thirtySix_le_log {n : ℕ} (hn : 1 < n) (h : n < 149) :
+    (n : ℝ) / 36 ≤ Real.log n := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  rcases Nat.lt_or_ge n 25 with h1 | h1
+  · have : Real.log 2 ≤ Real.log n := Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+    have h2 : (n : ℝ) ≤ 24 := by exact_mod_cast (by omega : n ≤ 24)
+    linarith [Real.log_two_gt_d9]
+  rcases Nat.lt_or_ge n 109 with h2 | h2
+  · have h3 : (n : ℝ) ≤ 108 := by exact_mod_cast (by omega : n ≤ 108)
+    have h4 : (25 : ℝ) ≤ n := by exact_mod_cast h1
+    have : (3 : ℝ) ≤ Real.log n := by
+      rw [Real.le_log_iff_exp_le hn0]
+      have := exp_natCast_le_pow 3; norm_num at this; linarith
+    linarith
+  · have h3 : (n : ℝ) ≤ 148 := by exact_mod_cast (by omega : n ≤ 148)
+    have h4 : (109 : ℝ) ≤ n := by exact_mod_cast h2
+    have : (9 : ℝ) ≤ 2 * Real.log n := by
+      rw [← Real.log_rpow hn0, Real.le_log_iff_exp_le (by positivity)]
+      have := exp_natCast_le_pow 9; norm_num at this ⊢; nlinarith
+    linarith
+
+/-- `8 n log(35 m) m! ≤ (4 x)^m` if `m ≥ 6`, `n ≤ e^m` and `m - 1 ≤ x`; used with `x = log n` and
+`m = ⌈x⌉`. -/
+private lemma eight_mul_log_mul_factorial_le {m : ℕ} {n x : ℝ} (hm : 6 ≤ m)
+    (hnm : n ≤ Real.exp 1 ^ m) (hmx : (m : ℝ) - 1 ≤ x) :
+    8 * n * Real.log (35 * m) * m.factorial ≤ (4 * x) ^ m := by
+  have hm' : (6 : ℝ) ≤ m := by exact_mod_cast hm
+  have hl0 : 0 ≤ Real.log (35 * m) := Real.log_nonneg (by linarith)
+  calc _ ≤ 8 * Real.exp 1 ^ m * m * m.factorial := by
+        have := log_thirtyFive_mul_le m hm; gcongr
+    _ ≤ (4 * ((m : ℝ) - 1)) ^ m := by
+        obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' hm
+        have := eight_mul_exp_pow_mul_factorial_le k
+        rw [← hk] at this
+        have e : (m : ℝ) - 1 = k + 5 := by rw [hk]; push_cast; ring
+        rw [e]; linarith
+    _ ≤ _ := by
+        gcongr
+        linarith
+
 /-- The right inequality in (9), of Boas and Khavinson: `K_n ≤ 2 √(log n / n)` for `n > 1`. -/
 theorem bohrRadius_le_two_mul_sqrt {n : ℕ} (hn : 1 < n) :
     bohrRadius n ≤ 2 * √(Real.log n / n) := by
@@ -274,27 +338,7 @@ theorem bohrRadius_le_two_mul_sqrt {n : ℕ} (hn : 1 < n) :
   have hK0 : 0 < bohrRadius n := (isGreatest_bohrRadius hn.le).1.1
   rcases Nat.lt_or_ge n 149 with h | h
   · refine (bohrRadius_le_one_third hn.le).trans ?_
-    have hlog : (n : ℝ) / 36 ≤ Real.log n := by
-      rcases Nat.lt_or_ge n 25 with h1 | h1
-      · have : Real.log 2 ≤ Real.log n := Real.log_le_log (by norm_num) (by exact_mod_cast hn)
-        have h2 : (n : ℝ) ≤ 24 := by exact_mod_cast (by omega : n ≤ 24)
-        linarith [Real.log_two_gt_d9]
-      have he : ∀ k : ℕ, Real.exp k ≤ 2.7182818286 ^ k := fun k ↦ by
-        rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
-        gcongr; exact Real.exp_one_lt_d9.le
-      rcases Nat.lt_or_ge n 109 with h2 | h2
-      · have h3 : (n : ℝ) ≤ 108 := by exact_mod_cast (by omega : n ≤ 108)
-        have h4 : (25 : ℝ) ≤ n := by exact_mod_cast h1
-        have : (3 : ℝ) ≤ Real.log n := by
-          rw [Real.le_log_iff_exp_le hn0]
-          have := he 3; norm_num at this; linarith
-        linarith
-      · have h3 : (n : ℝ) ≤ 148 := by exact_mod_cast (by omega : n ≤ 148)
-        have h4 : (109 : ℝ) ≤ n := by exact_mod_cast h2
-        have : (9 : ℝ) ≤ 2 * Real.log n := by
-          rw [← Real.log_rpow hn0, Real.le_log_iff_exp_le (by positivity)]
-          have := he 9; norm_num at this ⊢; nlinarith
-        linarith
+    have hlog := div_thirtySix_le_log hn h
     have : (1 / 6 : ℝ) ≤ √(Real.log n / n) := by
       apply Real.le_sqrt_of_sq_le
       rw [le_div_iff₀ hn0]; linarith
@@ -303,9 +347,7 @@ theorem bohrRadius_le_two_mul_sqrt {n : ℕ} (hn : 1 < n) :
   have hn149 : (149 : ℝ) ≤ n := by exact_mod_cast h
   have hx5 : 5 < x := by
     rw [hx, Real.lt_log_iff_exp_lt hn0]
-    have : Real.exp 5 ≤ 2.7182818286 ^ 5 := by
-      rw [← mul_one (5 : ℝ), show (5 : ℝ) = (5 : ℕ) by norm_num, Real.exp_natCast_mul]
-      gcongr; exact Real.exp_one_lt_d9.le
+    have := exp_natCast_le_pow 5
     norm_num at this; linarith
   set m := ⌈x⌉₊
   have hm6 : 6 ≤ m := by
@@ -315,6 +357,7 @@ theorem bohrRadius_le_two_mul_sqrt {n : ℕ} (hn : 1 < n) :
   have hmx : (m : ℝ) < x + 1 := Nat.ceil_lt_add_one (by linarith)
   have hmain := bohrRadius_pow_le (n := n) (m := m) (by omega) hn.le
   have hl0 : 0 ≤ Real.log (35 * m) := Real.log_nonneg (by
+    have : (6 : ℝ) ≤ m := by exact_mod_cast hm6
     linarith)
   have hsq : ((bohrRadius n * n) ^ m) ^ 2 ≤
       8 * n * Real.log (35 * m) * (m.factorial * (n : ℝ) ^ m) := by
@@ -328,19 +371,7 @@ theorem bohrRadius_le_two_mul_sqrt {n : ℕ} (hn : 1 < n) :
       _ ≤ _ := hsq.trans (le_of_eq (by ring))
   have hnexp : (n : ℝ) ≤ Real.exp 1 ^ m := by
     rw [← Real.exp_natCast_mul, mul_one, ← Real.log_le_iff_le_exp hn0]; exact hxm
-  have h2 : 8 * n * Real.log (35 * m) * m.factorial ≤ (4 * x) ^ m := by
-    calc _ ≤ 8 * Real.exp 1 ^ m * m * m.factorial := by
-          have := log_thirtyFive_mul_le m hm6; gcongr
-      _ ≤ (4 * ((m : ℝ) - 1)) ^ m := by
-          obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' hm6
-          have := eight_mul_exp_pow_mul_factorial_le k
-          rw [← hk] at this
-          have e : (m : ℝ) - 1 = k + 5 := by rw [hk]; push_cast; ring
-          rw [e]; linarith
-      _ ≤ _ := by
-          gcongr
-          · linarith
-          · linarith
+  have h2 := eight_mul_log_mul_factorial_le hm6 hnexp (x := x) (by linarith)
   have h3 : bohrRadius n ^ 2 * n ≤ 4 * x :=
     le_of_pow_le_pow_left₀ (by omega) (by linarith) (h1.trans h2)
   have h4 : (bohrRadius n / 2) ≤ √(x / n) := by
@@ -367,7 +398,6 @@ private lemma exists_unimodular_supNorm_le {m n : ℕ} (hm : 1 ≤ m) :
     ∃ Q : MvPolynomial (Fin n) ℂ, Q.IsHomogeneous m ∧
       Q.support.card = (n + m - 1).choose m ∧ (∀ α ∈ Q.support, ‖Q.coeff α‖ = 1) ∧
       supNorm Q ≤ 2 * √(2 * n * Real.log (35 * m) * (n + m - 1).choose m) := by
-  classical
   set A : Finset (Fin n →₀ ℕ) := finsuppAntidiag univ m with hA
   have hcard : A.card = (n + m - 1).choose m := by
     rw [hA, card_finsuppAntidiag_nat_eq_choose, card_univ, Fintype.card_fin]
@@ -379,20 +409,14 @@ private lemma exists_unimodular_supNorm_le {m n : ℕ} (hm : 1 ≤ m) :
     rw [Finsupp.degree_eq_sum]
     exact (mem_finsuppAntidiag.1 hα).1
   obtain ⟨ε, hε, h⟩ := exists_signs_supNorm_le hm hP
-  have hε1 : ∀ α, ‖ε α‖ = 1 := fun α ↦ by rcases hε α with h | h <;> simp [h]
-  obtain ⟨hQs, hQc⟩ := support_and_coeff_sum_monomial P.support (fun α ↦ ε α * P.coeff α)
-    fun α hα ↦ mul_ne_zero (norm_ne_zero_iff.1 (by rw [hε1]; exact one_ne_zero))
-      (mem_support_iff.1 hα)
+  obtain ⟨hQ, hQs, hQc⟩ := signed_sum_monomial hP hε
   have hsq : ∑ α ∈ P.support, ‖P.coeff α‖ ^ 2 = (n + m - 1).choose m := by
     rw [← hcard, hPs, card_eq_sum_ones, Nat.cast_sum]
     exact sum_congr rfl fun α hα ↦ by rw [hPc α hα, norm_one, one_pow, Nat.cast_one]
   rw [hsq] at h
-  refine ⟨_, ?_, by rw [hQs, hPs, hcard], fun α hα ↦ ?_, h⟩
-  · refine IsHomogeneous.sum _ _ _ fun α hα ↦ isHomogeneous_monomial _ ?_
-    rw [Finsupp.degree_eq_weight_one]
-    exact hP (mem_support_iff.1 hα)
-  · rw [hQs] at hα
-    rw [hQc α hα, norm_mul, hε1, one_mul, hPc α (hPs ▸ hα), norm_one]
+  refine ⟨_, hQ, by rw [hQs, hPs, hcard], fun α hα ↦ ?_, h⟩
+  rw [hQs] at hα
+  rw [hQc α hα, hPc α (hPs ▸ hα), norm_one]
 
 /-- Corollary 1 gives the right value of `S(m, n)` up to a factor less than `c^m`:
 `binom(n+m-1, m)^{(m-1)/(2m)} ≤ c^m S(m, n)` for an absolute constant `c > 1`. -/
@@ -420,18 +444,6 @@ theorem exists_choose_rpow_le_pow_mul_sidonConst :
     refine le_of_mul_le_mul_right ?_ (Real.sqrt_pos.2 hD0)
     rw [Real.mul_self_sqrt hD0.le]
     linear_combination h
-  have h2 : √((n : ℝ) / m) ≤ D ^ (1 / (2 * m : ℝ)) := by
-    have : √((n : ℝ) / m) = (((n : ℝ) / m) ^ m) ^ (1 / (2 * m : ℝ)) := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-      congr 1
-      field_simp
-    rw [this]
-    exact Real.rpow_le_rpow (by positivity) (div_pow_le_choose hn1) (by positivity)
-  have h3 : D ^ (((m : ℝ) - 1) / (2 * m)) * D ^ (1 / (2 * m : ℝ)) = √D := by
-    rw [← Real.rpow_add hD0, Real.sqrt_eq_rpow]
-    congr 1
-    field_simp
-    ring
   have h4 : 0 < √((n : ℝ) / m) := Real.sqrt_pos.2 (by positivity)
   have h5 : √(2 * n * Real.log (35 * m)) ≤ √70 * m * √((n : ℝ) / m) := by
     have hlog : Real.log (35 * m) ≤ 35 * m := by
@@ -452,8 +464,7 @@ theorem exists_choose_rpow_le_pow_mul_sidonConst :
         rw [← mul_pow]
         norm_num
   refine le_of_mul_le_mul_right ?_ h4
-  calc _ ≤ D ^ (((m : ℝ) - 1) / (2 * m)) * D ^ (1 / (2 * m : ℝ)) := by gcongr
-    _ = √D := h3
+  calc _ ≤ √D := rpow_choose_mul_sqrt_div_le hm1 hn1
     _ ≤ sidonConst m n * (2 * (17 / 2 * m * √((n : ℝ) / m))) := by
         refine h1.trans ?_
         gcongr

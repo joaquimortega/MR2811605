@@ -5,15 +5,18 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BohnenblustHille.Defs
+public import Mathlib
 public import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 
 /-!
 # Primes and smooth numbers
 
-Estimates for sums over primes, from Mertens' theorem, and for the number of integers with
-restricted prime factors: a lower bound for the number of `y`-smooth integers in `(x/4, x]` and an
-upper bound for the number of integers without small prime factors and with `m` prime factors.
+The counting arguments for the proof of Theorem 3 of the paper (Section 3): estimates for sums
+over primes, from Mertens' theorems, and for the number of integers with restricted prime factors.
+The number of `y`-smooth integers in `(x/4, x]` is bounded below by induction, multiplying by primes
+`p ∈ (z, y]` and counting twice; the number of integers without small prime factors and with `m`
+prime factors is bounded above by Rankin's method and an Euler product; the number of integers with
+only small prime factors is bounded by counting exponent vectors.
 -/
 
 open Finset Filter
@@ -125,6 +128,26 @@ private lemma card_le_of_forall_lt_primeFactors {z X K : ℝ} (hz : 1 < z)
   rw [Real.log_pow] at h4
   exact le_of_mul_le_mul_right (h4.trans hKX) hlz
 
+/-- `n ↦ p n` maps the `y`-smooth integers of `(x/(4p), x/p]` to multiples of `p` among those of
+`(x/4, x]`, for a prime `p ≤ y`. -/
+private lemma card_smoothWindow_div_le {x y : ℝ} (hx : 0 ≤ x) {p : ℕ} (hp : p.Prime)
+    (hpy : (p : ℝ) ≤ y) :
+    (smoothWindow (x / p) y).card ≤ #{n ∈ smoothWindow x y | p ∣ n} := by
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
+  refine card_le_card_of_injOn (fun n ↦ p * n) (fun n hn ↦ ?_) fun a _ b _ hab ↦
+    Nat.eq_of_mul_eq_mul_left hp.pos hab
+  obtain ⟨a1, a2, a3, a4⟩ := (mem_smoothWindow (by positivity)).1 (mem_coe.1 hn)
+  rw [mem_coe, mem_filter]
+  refine ⟨(mem_smoothWindow hx).2 ⟨Nat.mul_pos hp.pos a1, ?_, ?_, fun q hq ↦ ?_⟩,
+    dvd_mul_right _ _⟩
+  · push_cast; rw [le_div_iff₀ hp0] at a2; linarith
+  · push_cast
+    rw [div_div, div_lt_iff₀ (by positivity)] at a3; linarith
+  · rw [Nat.primeFactors_mul hp.ne_zero (by omega), mem_union, hp.primeFactors,
+      mem_singleton] at hq
+    rcases hq with rfl | hq
+    exacts [hpy, a4 q hq]
+
 /-- **Lower bound for smooth numbers.** Let `1 < z`, let `ρ ≤ 1` satisfy
 `ρ K ≤ ∑_{z < p ≤ y} 1/p`, where `K ≥ log X / log z`, `K > 0`. Then the number of `y`-smooth
 integers in `(x/4, x]` is at least `(x/4) ρ^j`, for `1 ≤ x ≤ X`, `x ≤ y z^j`. -/
@@ -162,24 +185,8 @@ theorem le_card_smoothWindow {y z X K ρ : ℝ} (hz : 1 < z) (hρ : 0 ≤ ρ)
         _ = y * z ^ j * z := by ring
         _ ≤ y * z ^ j * p := by gcongr
     have h2 : ∀ p ∈ T, (smoothWindow (x / p) y).card ≤
-        (bipartiteAbove (fun p n : ℕ ↦ p ∣ n) (smoothWindow x y) p).card := by
-      intro p hp
-      obtain ⟨hpp, hpy, hzp⟩ := hTm p hp
-      have hp0 : (0 : ℝ) < p := by linarith
-      refine card_le_card_of_injOn (fun n ↦ p * n) ?_ fun a _ b _ hab ↦
-        Nat.eq_of_mul_eq_mul_left hpp.pos hab
-      intro n hn
-      obtain ⟨a1, a2, a3, a4⟩ := (mem_smoothWindow (by positivity)).1 (mem_coe.1 hn)
-      rw [mem_coe, mem_bipartiteAbove]
-      refine ⟨(mem_smoothWindow hx0.le).2 ⟨Nat.mul_pos hpp.pos a1, ?_, ?_, ?_⟩, dvd_mul_right _ _⟩
-      · push_cast; rw [le_div_iff₀ hp0] at a2; linarith
-      · push_cast
-        rw [div_div, div_lt_iff₀ (by positivity)] at a3; linarith
-      · intro q hq
-        rw [Nat.primeFactors_mul hpp.ne_zero (by omega), mem_union, hpp.primeFactors,
-          mem_singleton] at hq
-        rcases hq with rfl | hq
-        exacts [hpy, a4 q hq]
+        (bipartiteAbove (fun p n : ℕ ↦ p ∣ n) (smoothWindow x y) p).card := fun p hp ↦
+      card_smoothWindow_div_le hx0.le (hTm p hp).1 (hTm p hp).2.1
     have h3 : ∑ p ∈ T, ((bipartiteAbove (fun p n : ℕ ↦ p ∣ n) (smoothWindow x y) p).card : ℝ) ≤
         (smoothWindow x y).card * K := by
       have := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := T) (t := smoothWindow x y)
@@ -200,8 +207,7 @@ theorem le_card_smoothWindow {y z X K ρ : ℝ} (hz : 1 < z) (hρ : 0 ≤ ρ)
 
 /-- The completely multiplicative weight of Rankin's method: `t ^ Ω(n) / n` if all the prime factors
 of `n` are larger than `w`, and `0` otherwise. -/
-private def rankinWeight (w t : ℝ) : ℕ →* ℝ := by
-  classical exact
+private def rankinWeight (w t : ℝ) : ℕ →* ℝ :=
   { toFun := fun n ↦ if ∀ p ∈ n.primeFactors, w < (p : ℝ) then t ^ Ω n / n else 0
     map_one' := by simp
     map_mul' := by
@@ -222,16 +228,14 @@ private def rankinWeight (w t : ℝ) : ℕ →* ℝ := by
       · rw [ite_eq_right h1, zero_mul,
           ite_eq_right fun h ↦ h1 fun p hp ↦ h p (mem_union_left _ hp)] }
 
-private lemma rankinWeight_apply (w t : ℝ) (n : ℕ) [Decidable (∀ p ∈ n.primeFactors, w < (p : ℝ))] :
-    rankinWeight w t n = if ∀ p ∈ n.primeFactors, w < (p : ℝ) then t ^ Ω n / n else 0 := by
-  simp only [rankinWeight, MonoidHom.coe_mk, OneHom.coe_mk]; congr
+private lemma rankinWeight_apply (w t : ℝ) (n : ℕ) :
+    rankinWeight w t n = if ∀ p ∈ n.primeFactors, w < (p : ℝ) then t ^ Ω n / n else 0 :=
+  rfl
 
-/-- **Upper bound for integers without small prime factors.** The number of `l ≤ x` with exactly `m`
-prime factors, all of them larger than `w > 0`, is at most `x (2/w)^m exp(w ∑_{p ≤ x} 1/p)`. -/
-theorem card_rough_le {w : ℝ} (hw : 0 < w) (N m : ℕ) :
-    ((#{l ∈ Icc 1 N | Ω l = m ∧ ∀ p ∈ l.primeFactors, w < (p : ℝ)} : ℕ) : ℝ) ≤
-      N * (2 / w) ^ m * Real.exp (w * ∑ p ∈ Nat.primesLE N, 1 / (p : ℝ)) := by
-  classical
+/-- Rankin's method: the weights of integers `≤ N` have sum at most the Euler product over the
+primes `≤ N`, which is at most `exp (w ∑_{p ≤ N} 1/p)`. -/
+private lemma sum_rankinWeight_le {w : ℝ} (hw : 0 < w) (N : ℕ) {A : Finset ℕ} (hA : A ⊆ Icc 1 N) :
+    ∑ l ∈ A, rankinWeight w (w / 2) l ≤ Real.exp (w * ∑ p ∈ Nat.primesLE N, 1 / (p : ℝ)) := by
   set t := w / 2 with ht
   have : 0 < t := by positivity
   have hprime : ∀ {p : ℕ}, p.Prime → rankinWeight w t p = if w < (p : ℝ) then t / p else 0 := by
@@ -253,13 +257,10 @@ theorem card_rough_le {w : ℝ} (hw : 0 < w) (N m : ℕ) :
     (f := rankinWeight w t) (fun {p} hp ↦ by
       obtain ⟨h1, h2, -⟩ := hu hp
       rw [Real.norm_of_nonneg h1]; linarith) (N + 1)).2
-  set A := {l ∈ Icc 1 N | Ω l = m ∧ ∀ p ∈ l.primeFactors, w < (p : ℝ)} with hA
-  have hAm : ∀ l ∈ A, 1 ≤ l ∧ l ≤ N ∧ Ω l = m ∧ ∀ p ∈ l.primeFactors, w < (p : ℝ) := by
-    intro l hl; rw [hA, mem_filter, mem_Icc] at hl; tauto
   have h1 : ∑ l ∈ A, rankinWeight w t l ≤
       ∏ p ∈ (N + 1).primesBelow, (1 - rankinWeight w t p)⁻¹ := by
     have hS : ∀ l ∈ A, l ∈ Nat.smoothNumbers (N + 1) := fun l hl ↦ by
-      obtain ⟨a, b, -⟩ := hAm l hl
+      have h := mem_Icc.1 (hA hl)
       exact Nat.mem_smoothNumbers_of_lt (by omega) (by omega)
     have h2 := sum_le_hasSum (A.subtype (· ∈ Nat.smoothNumbers (N + 1))) (fun i _ ↦ hnn i) hE
     refine le_trans (le_of_eq ?_) h2
@@ -279,6 +280,18 @@ theorem card_rough_le {w : ℝ} (hw : 0 < w) (N m : ℕ) :
       calc _ ≤ 1 + 2 * u := h4
         _ ≤ Real.exp (2 * u) := by linarith [Real.add_one_le_exp (2 * u)]
         _ ≤ _ := by gcongr
+  exact h1.trans h2
+
+/-- **Upper bound for integers without small prime factors.** The number of `l ≤ x` with exactly `m`
+prime factors, all of them larger than `w > 0`, is at most `x (2/w)^m exp(w ∑_{p ≤ x} 1/p)`. -/
+theorem card_rough_le {w : ℝ} (hw : 0 < w) (N m : ℕ) :
+    ((#{l ∈ Icc 1 N | Ω l = m ∧ ∀ p ∈ l.primeFactors, w < (p : ℝ)} : ℕ) : ℝ) ≤
+      N * (2 / w) ^ m * Real.exp (w * ∑ p ∈ Nat.primesLE N, 1 / (p : ℝ)) := by
+  set t := w / 2 with ht
+  have : 0 < t := by positivity
+  set A := {l ∈ Icc 1 N | Ω l = m ∧ ∀ p ∈ l.primeFactors, w < (p : ℝ)} with hA
+  have hAm : ∀ l ∈ A, 1 ≤ l ∧ l ≤ N ∧ Ω l = m ∧ ∀ p ∈ l.primeFactors, w < (p : ℝ) := by
+    intro l hl; rw [hA, mem_filter, mem_Icc] at hl; tauto
   have h3 : ∀ l ∈ A, (1 : ℝ) ≤ N * (2 / w) ^ m * rankinWeight w t l := by
     intro l hl
     obtain ⟨a, b, c, d⟩ := hAm l hl
@@ -293,7 +306,9 @@ theorem card_rough_le {w : ℝ} (hw : 0 < w) (N m : ℕ) :
   calc (A.card : ℝ) = ∑ _ ∈ A, (1 : ℝ) := by simp
     _ ≤ ∑ l ∈ A, N * (2 / w) ^ m * rankinWeight w t l := sum_le_sum h3
     _ = N * (2 / w) ^ m * ∑ l ∈ A, rankinWeight w t l := by rw [mul_sum]
-    _ ≤ _ := by have := h1.trans h2; gcongr
+    _ ≤ _ := by
+        have := sum_rankinWeight_le hw N (A := A) (filter_subset _ _)
+        gcongr
 
 /-- The number of integers `k ≤ N` whose prime factors are at most `w` is at most
 `(1 + log₂ N)^w`. -/
@@ -323,10 +338,8 @@ theorem card_smooth_le (N w : ℕ) :
     · have := congrFun hab ⟨p - 1, by omega⟩
       simpa [Nat.sub_add_cancel hp.1] using this
     · have h (n : ℕ) (hn : ∀ p ∈ n.primeFactors, p ≤ w) : n.factorization p = 0 := by
-        by_contra h
-        have hm : p ∈ n.primeFactors := by
-          rw [← Nat.support_factorization]; exact Finsupp.mem_support_iff.2 h
-        exact hp ⟨(Nat.prime_of_mem_primeFactors hm).one_le, hn p hm⟩
+        rw [← Finsupp.notMem_support_iff, Nat.support_factorization]
+        exact fun hm ↦ hp ⟨(Nat.prime_of_mem_primeFactors hm).one_le, hn p hm⟩
       rw [h a ha.2, h b hb.2]
 
 end BohnenblustHille

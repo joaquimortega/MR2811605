@@ -14,6 +14,7 @@ public import BohnenblustHille.Bayart
 public import BohnenblustHille.MainTheorem
 public import BohnenblustHille.Multilinear
 public import BohnenblustHille.BohrRadius
+public import BohnenblustHille.BohrRadiusLower
 public import BohnenblustHille.RandomSigns
 public import BohnenblustHille.RandomPolynomials
 public import BohnenblustHille.BohrCorrespondence

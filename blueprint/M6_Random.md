@@ -22,3 +22,5 @@ The Lean proofs follow this document. Differences and details:
 * `exists_signs_supNorm_le` holds also for `n = 0`: the hypothesis `1 ≤ n` of the plan was removed.
 * `log n ≥ n/36` for `n ≤ 148` is checked on the ranges `n ≤ 24`, `25–108` (`log n ≥ 3`), `109–148` (`2 log n ≥ 9`).
 * The polynomial with all `D` coefficients of modulus one is the private lemma `exists_unimodular_supNorm_le`; it gives both `exists_choose_rpow_le_pow_mul_sidonConst` (`c = 34`) and `exists_mul_supNorm_lt_of_lt` (where `C` is replaced by `max C 1`; `m = 1` is not a separate case).
+* The Schwarz-lemma step is the private lemma `exists_netPoint_supNorm_le` (`‖Q‖ ≤ 2 Re Q(w)` for a point `w` of the net); the facts on `Σε_αc_αz^α` (degree, support, moduli) are `signed_sum_monomial`.
+* (9), right: the two ranges are the private lemmas `div_thirtySix_le_log` and `eight_mul_log_mul_factorial_le`.

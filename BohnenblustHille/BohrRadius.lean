@@ -8,13 +8,16 @@ module
 public import BohnenblustHille.MainTheorem
 public import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Derivative
 public import TauCeti.Data.Nat.Choose.Bounds
+public import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # The Bohr radius of the polydisc: lower estimates
 
-Section 4 of the paper: the lemma of F. Wiener, the lower estimates of the Bohr radius `K_n`
-(Theorem 2, the left inequality in (9) and the asymptotic estimate `b(n) ≥ 1/√2 + o(1)`), and the
-relation between `K_n` and the unconditional basis constants.
+Section 4 of the paper: the lemma of F. Wiener (Lemma 3), the set of the radii in the definition of
+the Bohr radius `K_n`, the criterion `∑_{m ≥ 1} r^m S(m, n) ≤ 1/2`, the estimates `K_n ≤ 1/3` and
+`K_n ≥ (1/3) √(1/n)` (the left inequality in (9)), and the relation between `K_n` and the
+unconditional basis constants. Theorem 2 and the estimate `b(n) ≥ 1/√2 + o(1)` are in
+`BohrRadiusLower.lean`.
 -/
 
 open MvPolynomial Finset Filter Topology
@@ -30,29 +33,11 @@ private lemma eval_const_mul {σ : Type*} (P : MvPolynomial σ ℂ) (z : σ → 
     eval (fun i ↦ μ * z i) P =
       ∑ j ∈ range (P.totalDegree + 1), μ ^ j * eval z (homogeneousComponent j P) := by
   have h : ∀ j, eval (fun i ↦ μ * z i) (homogeneousComponent j P) =
-      μ ^ j * eval z (homogeneousComponent j P) := by
-    intro j
-    rw [eval_eq, eval_eq, mul_sum]
-    refine sum_congr rfl fun α hα ↦ ?_
-    have hd : α.degree = j := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact homogeneousComponent_isHomogeneous j P (mem_support_iff.1 hα)
-    simp only [mul_pow, prod_mul_distrib, prod_pow_eq_pow_sum, ← Finsupp.degree_apply, hd]
-    ring
+      μ ^ j * eval z (homogeneousComponent j P) := fun j ↦
+    (homogeneousComponent_isHomogeneous j P).eval₂_smul (RingHom.id ℂ) μ z
   conv_lhs => rw [← sum_homogeneousComponent P]
   rw [map_sum]
   exact sum_congr rfl fun j _ ↦ h j
-
-/-- The sum of the `j`-th powers of the `m`-th roots of unity. -/
-private lemma sum_pow_pow_eq {m j : ℕ} {ω : ℂ} (hω : IsPrimitiveRoot ω m) :
-    ∑ t ∈ range m, (ω ^ t) ^ j = if m ∣ j then (m : ℂ) else 0 := by
-  simp only [← pow_mul, mul_comm _ j]
-  simp only [pow_mul]
-  split_ifs with h
-  · simp [(hω.pow_eq_one_iff_dvd j).2 h]
-  · have h1 : ω ^ j ≠ 1 := fun h1 ↦ h ((hω.pow_eq_one_iff_dvd j).1 h1)
-    rw [geom_sum_eq h1, ← pow_mul, mul_comm, pow_mul, hω.pow_eq_one, one_pow, sub_self,
-      zero_div]
 
 /-- Schwarz–Pick at the origin, for a polynomial bounded by `1` on the closed unit disc. -/
 private lemma norm_coeff_one_le {G : Polynomial ℂ} (hG : ∀ u : ℂ, ‖u‖ ≤ 1 → ‖G.eval u‖ ≤ 1) :
@@ -128,7 +113,8 @@ theorem wiener {σ : Type*} {P : MvPolynomial σ ℂ} (hP : supNorm P ≤ 1) {m 
       simp only [eval_const_mul P z, mul_pow, ← hD]
       rw [sum_comm, hGdef, Polynomial.eval_finsetSum, mul_sum, sum_filter]
       refine sum_congr rfl fun j _ ↦ ?_
-      rw [← sum_mul, ← sum_mul, sum_pow_pow_eq hω]
+      rw [← sum_mul, ← sum_mul, sum_congr rfl fun t _ ↦ pow_right_comm ω t j,
+        hω.sum_range_pow_pow_eq]
       split_ifs with h
       · rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
           ← pow_mul, Nat.mul_div_cancel' h]
@@ -180,52 +166,55 @@ private lemma le_one_of_mem_bohrSet {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (h : r �
   refine h1.trans (supNorm_le_of_forall_torus _ fun z hz ↦ ?_)
   rw [eval_X]; exact (hz _).le
 
+/-- Bohr's criterion for `‖P‖_∞ ≤ 1`: Wiener's lemma and `∑_{m ≥ 1} r^m S(m, n) ≤ 1/2`. -/
+private lemma sum_norm_coeff_mul_pow_le_one_of_tsum_le {n : ℕ} {r : ℝ} (hr : 0 < r)
+    (hs : Summable fun m : ℕ ↦ r ^ (m + 1) * sidonConst (m + 1) n)
+    (h : ∑' m : ℕ, r ^ (m + 1) * sidonConst (m + 1) n ≤ 1 / 2)
+    {P : MvPolynomial (Fin n) ℂ} (hP : supNorm P ≤ 1) :
+    ∑ α ∈ P.support, ‖P.coeff α‖ * r ^ α.degree ≤ 1 := by
+  set a := ‖P.coeff 0‖ with ha
+  have ha1 : a ≤ 1 := (norm_coeff_le_supNorm P 0).trans hP
+  have ha0 : 0 ≤ a := norm_nonneg _
+  set D := P.totalDegree
+  have hdeg : ∀ α ∈ P.support, α.degree ∈ range (D + 1) := fun α hα ↦ by
+    rw [mem_range, Nat.lt_succ_iff]
+    have := le_totalDegree hα
+    simpa [Finsupp.degree_eq_sum, Finsupp.sum_fintype] using this
+  rw [← sum_fiberwise_of_maps_to hdeg, sum_range_succ']
+  have h0 : ∑ α ∈ P.support with α.degree = 0, ‖P.coeff α‖ * r ^ α.degree ≤ a := by
+    calc _ ≤ ∑ α ∈ ({0} : Finset (Fin n →₀ ℕ)), ‖P.coeff α‖ * r ^ α.degree :=
+          sum_le_sum_of_subset_of_nonneg (fun α hα ↦ by
+            rw [mem_filter, Finsupp.degree_eq_zero_iff] at hα; simp [hα.2])
+            fun _ _ _ ↦ by positivity
+      _ = a := by simp [ha]
+  have h1 : ∀ k, ∑ α ∈ P.support with α.degree = k + 1, ‖P.coeff α‖ * r ^ α.degree ≤
+      (r ^ (k + 1) * sidonConst (k + 1) n) * (1 - a ^ 2) := by
+    intro k
+    have hw := wiener hP (Nat.succ_pos k)
+    have hS := coeffSum_le_sidonConst_mul (homogeneousComponent_isHomogeneous (k + 1) P)
+    have e : ∑ α ∈ P.support with α.degree = k + 1, ‖P.coeff α‖ * r ^ α.degree =
+        r ^ (k + 1) * coeffSum (homogeneousComponent (k + 1) P) := by
+      rw [coeffSum, support_homogeneousComponent, mul_sum]
+      refine sum_congr rfl fun α hα ↦ ?_
+      rw [mem_filter] at hα
+      rw [coeff_homogeneousComponent, ite_eq_left hα.2, hα.2, mul_comm]
+    rw [e, mul_assoc]
+    gcongr
+    exact hS.trans (mul_le_mul_of_nonneg_left hw (sidonConst_nonneg _ _))
+  have h2 : ∑ k ∈ range D, ∑ α ∈ P.support with α.degree = k + 1, ‖P.coeff α‖ * r ^ α.degree ≤
+      1 / 2 * (1 - a ^ 2) := by
+    refine (sum_le_sum fun k _ ↦ h1 k).trans ?_
+    rw [← sum_mul]
+    have h3 : 0 ≤ 1 - a ^ 2 := by nlinarith
+    gcongr
+    exact (hs.sum_le_tsum _ fun k _ ↦ mul_nonneg (by positivity) (sidonConst_nonneg _ _)).trans h
+  nlinarith [sq_nonneg (1 - a)]
+
 /-- Bohr's criterion: if `∑_{m ≥ 1} r^m S(m, n) ≤ 1/2`, then `r` belongs to the set. -/
 private lemma mem_bohrSet_of_tsum_le {n : ℕ} {r : ℝ} (hr : 0 < r)
     (hs : Summable fun m : ℕ ↦ r ^ (m + 1) * sidonConst (m + 1) n)
     (h : ∑' m : ℕ, r ^ (m + 1) * sidonConst (m + 1) n ≤ 1 / 2) : r ∈ bohrSet n := by
   rw [mem_bohrSet_iff hr]
-  -- normalised polynomials
-  have key : ∀ P : MvPolynomial (Fin n) ℂ, supNorm P ≤ 1 →
-      ∑ α ∈ P.support, ‖P.coeff α‖ * r ^ α.degree ≤ 1 := by
-    intro P hP
-    set a := ‖P.coeff 0‖ with ha
-    have ha1 : a ≤ 1 := (norm_coeff_le_supNorm P 0).trans hP
-    have ha0 : 0 ≤ a := norm_nonneg _
-    set D := P.totalDegree
-    have hdeg : ∀ α ∈ P.support, α.degree ∈ range (D + 1) := fun α hα ↦ by
-      rw [mem_range, Nat.lt_succ_iff]
-      have := le_totalDegree hα
-      simpa [Finsupp.degree_eq_sum, Finsupp.sum_fintype] using this
-    rw [← sum_fiberwise_of_maps_to hdeg, sum_range_succ']
-    have h0 : ∑ α ∈ P.support with α.degree = 0, ‖P.coeff α‖ * r ^ α.degree ≤ a := by
-      calc _ ≤ ∑ α ∈ ({0} : Finset (Fin n →₀ ℕ)), ‖P.coeff α‖ * r ^ α.degree :=
-            sum_le_sum_of_subset_of_nonneg (fun α hα ↦ by
-              rw [mem_filter, Finsupp.degree_eq_zero_iff] at hα; simp [hα.2])
-              fun _ _ _ ↦ by positivity
-        _ = a := by simp [ha]
-    have h1 : ∀ k, ∑ α ∈ P.support with α.degree = k + 1, ‖P.coeff α‖ * r ^ α.degree ≤
-        (r ^ (k + 1) * sidonConst (k + 1) n) * (1 - a ^ 2) := by
-      intro k
-      have hw := wiener hP (Nat.succ_pos k)
-      have hS := coeffSum_le_sidonConst_mul (homogeneousComponent_isHomogeneous (k + 1) P)
-      have e : ∑ α ∈ P.support with α.degree = k + 1, ‖P.coeff α‖ * r ^ α.degree =
-          r ^ (k + 1) * coeffSum (homogeneousComponent (k + 1) P) := by
-        rw [coeffSum, support_homogeneousComponent, mul_sum]
-        refine sum_congr rfl fun α hα ↦ ?_
-        rw [mem_filter] at hα
-        rw [coeff_homogeneousComponent, ite_eq_left hα.2, hα.2, mul_comm]
-      rw [e, mul_assoc]
-      gcongr
-      exact hS.trans (mul_le_mul_of_nonneg_left hw (sidonConst_nonneg _ _))
-    have h2 : ∑ k ∈ range D, ∑ α ∈ P.support with α.degree = k + 1, ‖P.coeff α‖ * r ^ α.degree ≤
-        1 / 2 * (1 - a ^ 2) := by
-      refine (sum_le_sum fun k _ ↦ h1 k).trans ?_
-      rw [← sum_mul]
-      have h3 : 0 ≤ 1 - a ^ 2 := by nlinarith
-      gcongr
-      exact (hs.sum_le_tsum _ fun k _ ↦ mul_nonneg (by positivity) (sidonConst_nonneg _ _)).trans h
-    nlinarith [sq_nonneg (1 - a)]
   intro P
   rcases eq_or_ne P 0 with rfl | hP
   · simpa using supNorm_nonneg _
@@ -235,7 +224,8 @@ private lemma mem_bohrSet_of_tsum_le {n : ℕ} {r : ℝ} (hr : 0 < r)
   have hc : c ≠ 0 := by simp [hcdef, hN.ne']
   have hcn : ‖c‖ = (supNorm P)⁻¹ := by
     rw [hcdef, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  have h1 := key (C c * P) (supNorm_le_of_forall_torus _ fun z hz ↦ by
+  have h1 := sum_norm_coeff_mul_pow_le_one_of_tsum_le hr hs h (P := C c * P)
+    (supNorm_le_of_forall_torus _ fun z hz ↦ by
     rw [map_mul, eval_C, norm_mul, hcn, inv_mul_le_iff₀ hN, mul_one]
     exact norm_eval_le_supNorm P fun i ↦ (hz i).le)
   have hsupp : (C c * P).support = P.support := by
@@ -306,8 +296,8 @@ theorem sum_norm_coeff_mul_pow_le {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr : 0 < r
 /-- If `∑_{m ≥ 1} r^m S(m, n) ≤ 1/2`, then `r ≤ K_n`. -/
 theorem le_bohrRadius_of_tsum_le {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr : 0 < r)
     (hs : Summable fun m : ℕ ↦ r ^ (m + 1) * sidonConst (m + 1) n)
-    (h : ∑' m : ℕ, r ^ (m + 1) * sidonConst (m + 1) n ≤ 1 / 2) : r ≤ bohrRadius n := by
-  exact (isGreatest_bohrRadius hn).2 (mem_bohrSet_of_tsum_le hr hs h)
+    (h : ∑' m : ℕ, r ^ (m + 1) * sidonConst (m + 1) n ≤ 1 / 2) : r ≤ bohrRadius n :=
+  (isGreatest_bohrRadius hn).2 (mem_bohrSet_of_tsum_le hr hs h)
 
 /-! ### The upper estimate `K_n ≤ 1/3` -/
 
@@ -330,6 +320,11 @@ private lemma sum_norm_coeff_mul_pow_single {σ : Type*} (i : σ) (c : ℕ → �
   rw [sum_subset hsub fun α _ h ↦ by rw [notMem_support_iff.1 h, norm_zero, zero_mul],
     sum_image hinj.injOn]
   exact sum_congr rfl fun k hk ↦ by rw [hco k hk, Finsupp.degree_single]
+
+private lemma norm_one_sub_ofReal_sq {a : ℝ} (ha : 0 ≤ 1 - a ^ 2) :
+    ‖1 - (a : ℂ) ^ 2‖ = 1 - a ^ 2 := by
+  rw [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+    Real.norm_of_nonneg ha]
 
 /-- The partial sums of the Taylor series of the Möbius map `(a - w) / (1 - a w)` on the circle. -/
 private lemma norm_moebius_partialSum_le {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a < 1) {w : ℂ}
@@ -361,9 +356,7 @@ private lemma norm_moebius_partialSum_le {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a < 1)
     rw [hsum]
     field_simp
     ring
-  have hsq : ‖1 - (a : ℂ) ^ 2‖ = 1 - a ^ 2 := by
-    rw [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
-      Real.norm_of_nonneg (by nlinarith)]
+  have hsq : ‖1 - (a : ℂ) ^ 2‖ = 1 - a ^ 2 := norm_one_sub_ofReal_sq (by nlinarith)
   rw [heq]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · rw [norm_div, hmoeb, div_self (norm_ne_zero_iff.2 hne)]
@@ -372,6 +365,42 @@ private lemma norm_moebius_partialSum_le {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a < 1)
     calc (1 - a ^ 2) * a ^ M = (1 + a) * a ^ M * (1 - a) := by ring
       _ ≤ _ := by gcongr
 
+/-- Bohr's inequality with `r ≤ K_n` for the partial sums of the Möbius map `(a - z_1)/(1 - a z_1)`,
+`0 < a < 1`. -/
+private lemma add_mul_sum_pow_le {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr : 0 < r)
+    (hrK : r ≤ bohrRadius n) {a : ℝ} (ha : a ∈ Set.Ioo (0 : ℝ) 1) (M : ℕ) :
+    a + (1 - a ^ 2) * r * ∑ k ∈ range M, (a * r) ^ k ≤ 1 + (1 + a) * a ^ M := by
+  have ha2 : 0 ≤ 1 - a ^ 2 := by nlinarith [ha.1, ha.2]
+  let c : ℕ → ℂ := fun k ↦ if k = 0 then (a : ℂ) else -((1 - (a : ℂ) ^ 2) * (a : ℂ) ^ (k - 1))
+  have h1 := sum_norm_coeff_mul_pow_le hn hr hrK
+    (∑ k ∈ range (M + 1), monomial (Finsupp.single (⟨0, hn⟩ : Fin n) k) (c k))
+  rw [sum_norm_coeff_mul_pow_single] at h1
+  have h2 : ∑ k ∈ range (M + 1), ‖c k‖ * r ^ k =
+      a + (1 - a ^ 2) * r * ∑ k ∈ range M, (a * r) ^ k := by
+    have h3 := norm_one_sub_ofReal_sq ha2
+    rw [sum_range_succ', add_comm, mul_sum]
+    congr 1
+    · simp [c, abs_of_pos ha.1]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [c, Nat.add_one_ne_zero, ite_false, add_tsub_cancel_right, norm_neg, norm_mul,
+      norm_pow, h3, Complex.norm_real, Real.norm_of_nonneg ha.1.le]
+    ring
+  rw [h2] at h1
+  refine h1.trans (supNorm_le_of_forall_torus _ fun z hz ↦ ?_)
+  have h4 : eval z (∑ k ∈ range (M + 1),
+        monomial (Finsupp.single (⟨0, hn⟩ : Fin n) k) (c k)) =
+      (a : ℂ) - (1 - (a : ℂ) ^ 2) *
+        ∑ k ∈ range M, (a : ℂ) ^ k * z ⟨0, hn⟩ ^ (k + 1) := by
+    simp only [map_sum, eval_monomial, pow_zero, Finsupp.prod_single_index]
+    rw [sum_range_succ', add_comm, mul_sum, sub_eq_add_neg, ← sum_neg_distrib]
+    congr 1
+    · simp [c]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [c, Nat.add_one_ne_zero, ite_false, add_tsub_cancel_right]
+    ring
+  rw [h4]
+  exact norm_moebius_partialSum_le ha.1.le ha.2 (hz _) M
+
 /-- `K_n ≤ 1/3`. -/
 theorem bohrRadius_le_one_third {n : ℕ} (hn : 1 ≤ n) : bohrRadius n ≤ 1 / 3 := by
   have hK0 : 0 < bohrRadius n := (isGreatest_bohrRadius hn).1.1
@@ -379,43 +408,9 @@ theorem bohrRadius_le_one_third {n : ℕ} (hn : 1 ≤ n) : bohrRadius n ≤ 1 / 
   set r := bohrRadius n with hr
   have key : ∀ a ∈ Set.Ioo (0 : ℝ) 1, r * (1 + 2 * a) ≤ 1 := by
     intro a ha
-    have ha2 : 0 ≤ 1 - a ^ 2 := by nlinarith [ha.1, ha.2]
     have har : a * r < 1 := (mul_le_of_le_one_right ha.1.le hK1).trans_lt ha.2
     have har0 : 0 ≤ a * r := mul_nonneg ha.1.le hK0.le
-    let c : ℕ → ℂ := fun k ↦ if k = 0 then (a : ℂ) else -((1 - (a : ℂ) ^ 2) * (a : ℂ) ^ (k - 1))
-    have hM : ∀ M : ℕ, a + (1 - a ^ 2) * r * ∑ k ∈ range M, (a * r) ^ k ≤
-        1 + (1 + a) * a ^ M := by
-      intro M
-      have h1 := sum_norm_coeff_mul_pow_le hn hK0 hr.le
-        (∑ k ∈ range (M + 1), monomial (Finsupp.single (⟨0, hn⟩ : Fin n) k) (c k))
-      rw [sum_norm_coeff_mul_pow_single] at h1
-      have h2 : ∑ k ∈ range (M + 1), ‖c k‖ * r ^ k =
-          a + (1 - a ^ 2) * r * ∑ k ∈ range M, (a * r) ^ k := by
-        have h3 : ‖1 - (a : ℂ) ^ 2‖ = 1 - a ^ 2 := by
-          rw [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub,
-            Complex.norm_real, Real.norm_of_nonneg ha2]
-        rw [sum_range_succ', add_comm, mul_sum]
-        congr 1
-        · simp [c, abs_of_pos ha.1]
-        refine sum_congr rfl fun k _ ↦ ?_
-        simp only [c, Nat.add_one_ne_zero, ite_false, add_tsub_cancel_right, norm_neg, norm_mul,
-          norm_pow, h3, Complex.norm_real, Real.norm_of_nonneg ha.1.le]
-        ring
-      rw [h2] at h1
-      refine h1.trans (supNorm_le_of_forall_torus _ fun z hz ↦ ?_)
-      have h4 : eval z (∑ k ∈ range (M + 1),
-            monomial (Finsupp.single (⟨0, hn⟩ : Fin n) k) (c k)) =
-          (a : ℂ) - (1 - (a : ℂ) ^ 2) *
-            ∑ k ∈ range M, (a : ℂ) ^ k * z ⟨0, hn⟩ ^ (k + 1) := by
-        simp only [map_sum, eval_monomial, pow_zero, Finsupp.prod_single_index]
-        rw [sum_range_succ', add_comm, mul_sum, sub_eq_add_neg, ← sum_neg_distrib]
-        congr 1
-        · simp [c]
-        refine sum_congr rfl fun k _ ↦ ?_
-        simp only [c, Nat.add_one_ne_zero, ite_false, add_tsub_cancel_right]
-        ring
-      rw [h4]
-      exact norm_moebius_partialSum_le ha.1.le ha.2 (hz _) M
+    have hM := add_mul_sum_pow_le hn hK0 hr.le ha
     have hl : Tendsto (fun M ↦ a + (1 - a ^ 2) * r * ∑ k ∈ range M, (a * r) ^ k) atTop
         (𝓝 (a + (1 - a ^ 2) * r * (1 - a * r)⁻¹)) :=
       ((hasSum_geometric_of_lt_one har0 har).tendsto_sum_nat.const_mul _).const_add _
@@ -436,319 +431,13 @@ theorem bohrRadius_le_one_third {n : ℕ} (hn : 1 ≤ n) : bohrRadius n ≤ 1 / 
 
 /-- The left inequality in (9), of Boas and Khavinson: `K_n ≥ (1/3) √(1/n)`. -/
 theorem one_third_mul_sqrt_le_bohrRadius {n : ℕ} (hn : 1 ≤ n) :
-    1 / 3 * √(1 / n) ≤ bohrRadius n := by
-  exact (isGreatest_bohrRadius hn).2 (one_third_mul_sqrt_mem_bohrSet hn)
+    1 / 3 * √(1 / n) ≤ bohrRadius n :=
+  (isGreatest_bohrRadius hn).2 (one_third_mul_sqrt_mem_bohrSet hn)
 
 /-- The theorem of M. Riesz, I. Schur and F. Wiener: the classical Bohr radius is `1/3`. -/
 theorem bohrRadius_one : bohrRadius 1 = 1 / 3 := by
   refine le_antisymm (bohrRadius_le_one_third le_rfl) ?_
   simpa using one_third_mul_sqrt_le_bohrRadius le_rfl
-
-/-! ### Theorem 2 and the asymptotic estimate -/
-
-/-- `m^m / m! ≤ e^m`. -/
-private lemma pow_div_factorial_le (m : ℕ) : (m : ℝ) ^ m / m.factorial ≤ Real.exp 1 ^ m := by
-  have := Real.pow_div_factorial_le_exp (x := (m : ℝ)) (by positivity) m
-  rwa [show (m : ℝ) = m * 1 by ring, Real.exp_natCast_mul, mul_one] at this
-
-/-- The number `binom(n+m-1, m)` of monomials of degree `m` in `n` variables is at least
-`(n/m)^m`. -/
-lemma div_pow_le_choose {m n : ℕ} (hn : 1 ≤ n) :
-    ((n : ℝ) / m) ^ m ≤ ((n + m - 1).choose m : ℝ) := by
-  have h := Nat.pow_le_choose (α := ℝ) m (n + m - 1)
-  rw [show n + m - 1 + 1 - m = n by omega] at h
-  refine le_trans ?_ h
-  rw [div_pow]
-  gcongr
-  exact_mod_cast Nat.factorial_le_pow m
-
-/-- `S(m, n) ≤ e m (√2)^m √(D/n)`, with `D = binom(n+m-1, m)`: Corollary 1 and `(n/m)^m ≤ D`. -/
-private lemma sidonConst_le_mul_sqrt_choose_div {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
-    sidonConst m n ≤ Real.exp 1 * m * √2 ^ m * √((n + m - 1).choose m / n) := by
-  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have h2 : (1 : ℝ) ≤ √2 := Real.one_le_sqrt.2 (by norm_num)
-  have he : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-  set D : ℝ := ((n + m - 1).choose m : ℝ) with hD
-  have hD0 : 0 < D := by
-    rw [hD]; exact_mod_cast Nat.choose_pos (by omega)
-  have hDl : ((n : ℝ) / m) ^ m ≤ D := div_pow_le_choose hn
-  rcases eq_or_ne n 1 with rfl | _
-  · have hD1 : D = 1 := by rw [hD, show 1 + m - 1 = m by omega]; simp
-    refine (sidonConst_le_sqrt_choose m 1).trans ?_
-    rw [← hD, hD1]; simp only [Nat.cast_one, div_one, Real.sqrt_one, mul_one]
-    exact one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le he hm1)
-      (one_le_pow₀ h2)
-  rcases eq_or_ne m 1 with rfl | hm1'
-  · rw [sidonConst_one hn]
-    have : D / n = 1 := by rw [hD]; simp [hn0.ne']
-    rw [this]; simp only [Nat.cast_one, mul_one, Real.sqrt_one, pow_one]
-    exact one_le_mul_of_one_le_of_one_le he h2
-  have hc := corollary1 (m := m) (n := n) (by omega)
-  rw [← hD] at hc
-  have hx : D ^ (((m : ℝ) - 1) / (2 * m)) ≤ √m * √(D / n) := by
-    have h1 : √((n : ℝ) / m) ≤ D ^ (1 / (2 * m : ℝ)) := by
-      have : √((n : ℝ) / m) = (((n : ℝ) / m) ^ m) ^ (1 / (2 * m : ℝ)) := by
-        rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-        congr 1; field_simp
-      rw [this]; exact Real.rpow_le_rpow (by positivity) hDl (by positivity)
-    have h3 : D ^ (((m : ℝ) - 1) / (2 * m)) * D ^ (1 / (2 * m : ℝ)) = √D := by
-      rw [← Real.rpow_add hD0, Real.sqrt_eq_rpow]; congr 1; field_simp; ring
-    have h4 : 0 < √((n : ℝ) / m) := Real.sqrt_pos.2 (by positivity)
-    refine le_of_mul_le_mul_right ?_ h4
-    calc _ ≤ D ^ (((m : ℝ) - 1) / (2 * m)) * D ^ (1 / (2 * m : ℝ)) := by gcongr
-      _ = √D := h3
-      _ = _ := by
-        rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
-        congr 1; field_simp
-  have he1 : (1 + 1 / ((m : ℝ) - 1)) ^ (m - 1) ≤ Real.exp 1 := by
-    have hp : (0 : ℝ) < (m - 1 : ℕ) := by exact_mod_cast (by omega : 0 < m - 1)
-    have e : (m : ℝ) - 1 = (m - 1 : ℕ) := by rw [Nat.cast_sub hm, Nat.cast_one]
-    rw [e]
-    calc _ ≤ Real.exp (1 / (m - 1 : ℕ)) ^ (m - 1) := by
-          gcongr; linarith [Real.add_one_le_exp (1 / ((m - 1 : ℕ) : ℝ))]
-      _ = _ := by rw [← Real.exp_natCast_mul]; congr 1; field_simp
-  calc _ ≤ _ := hc
-    _ ≤ Real.exp 1 * √m * √2 ^ m * (√m * √(D / n)) := by
-        have h5 : √2 ^ (m - 1) ≤ √2 ^ m := pow_le_pow_right₀ h2 (by omega)
-        gcongr
-    _ = Real.exp 1 * (√m * √m) * √2 ^ m * √(D / n) := by ring
-    _ = _ := by rw [Real.mul_self_sqrt hm0.le]
-
-/-- A bound for `r^{2m} D / n` gives one for the term `r^m S(m, n)` of the criterion. -/
-private lemma pow_mul_sidonConst_le_of_sq {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) {r A b : ℝ}
-    (hr : 0 ≤ r) (hA : 0 ≤ A)
-    (hb : 0 ≤ b) (h : (r ^ 2) ^ m * ((n + m - 1).choose m / n) ≤ A ^ 2 * (b ^ 2) ^ m) :
-    r ^ m * sidonConst m n ≤ Real.exp 1 * A * m * (√2 * b) ^ m := by
-  have h1 : r ^ m * √((n + m - 1).choose m / n) ≤ A * b ^ m := by
-    refine le_of_sq_le_sq ?_ (by positivity)
-    rw [mul_pow, Real.sq_sqrt (by positivity), mul_pow, ← pow_mul, ← pow_mul, mul_comm m 2,
-      pow_mul, pow_mul]
-    exact h
-  calc _ ≤ r ^ m * (Real.exp 1 * m * √2 ^ m * √((n + m - 1).choose m / n)) := by
-        have := sidonConst_le_mul_sqrt_choose_div hm hn; gcongr
-    _ = Real.exp 1 * m * √2 ^ m * (r ^ m * √((n + m - 1).choose m / n)) := by ring
-    _ ≤ Real.exp 1 * m * √2 ^ m * (A * b ^ m) := by gcongr
-    _ = _ := by rw [mul_pow]; ring
-
-private lemma choose_le_add_pow_div {m n : ℕ} (hn : 1 ≤ n) :
-    ((n + m - 1).choose m : ℝ) ≤ ((n : ℝ) + m) ^ m / m.factorial := by
-  refine (Nat.choose_le_pow_div m (n + m - 1)).trans ?_
-  gcongr
-  exact_mod_cast (by omega : n + m - 1 ≤ n + m)
-
-/-- The uniform bound: `r^m S(m,n) ≤ 2 e m (√2 c)^m` for all `m ≥ 1`, if `2 e log n ≤ √n`. -/
-private lemma pow_mul_sidonConst_le {c : ℝ} (hc : 0 ≤ c) {n : ℕ} (hn : 2 ≤ n)
-    (hL : 2 * Real.exp 1 * Real.log n ≤ √n) {m : ℕ} (hm : 1 ≤ m) :
-    (c * √(Real.log n / n)) ^ m * sidonConst m n ≤ Real.exp 1 * 2 * m * (√2 * c) ^ m := by
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
-  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-  have hlog : 0 ≤ Real.log n := Real.log_nonneg hn1
-  have := Real.exp_pos 1
-  refine pow_mul_sidonConst_le_of_sq hm (by omega) (by positivity) (by norm_num) hc ?_
-  rw [mul_pow, Real.sq_sqrt (by positivity), mul_pow, mul_assoc, mul_comm ((2 : ℝ) ^ 2)]
-  gcongr
-  have hch := choose_le_add_pow_div (m := m) (n := n) (by omega)
-  have hfact : (0 : ℝ) < m.factorial := by exact_mod_cast m.factorial_pos
-  rcases le_or_gt ((m : ℝ) ^ 2) n with h | h
-  · -- `m ≤ √n`
-    have h1 : ((n : ℝ) + m) ^ m ≤ n ^ m * Real.exp 1 := by
-      calc ((n : ℝ) + m) ^ m = n ^ m * (1 + m / n) ^ m := by rw [← mul_pow]; congr 1; field_simp
-        _ ≤ n ^ m * Real.exp (m / n) ^ m := by
-          gcongr; linarith [Real.add_one_le_exp ((m : ℝ) / n)]
-        _ = n ^ m * Real.exp (m ^ 2 / n) := by
-          rw [← Real.exp_natCast_mul]; congr 2; ring
-        _ ≤ _ := by gcongr; rw [div_le_one hn0]; exact h
-    have h2 : Real.log n ^ m / m.factorial ≤ n := by
-      have := Real.pow_div_factorial_le_exp (x := Real.log n) hlog m
-      rwa [Real.exp_log hn0] at this
-    calc (Real.log n / n) ^ m * ((n + m - 1).choose m / n)
-        ≤ (Real.log n / n) ^ m * ((n ^ m * Real.exp 1) / m.factorial / n) := by
-          have := hch.trans (div_le_div_of_nonneg_right h1 hfact.le)
-          gcongr
-      _ = Real.exp 1 * ((Real.log n ^ m / m.factorial) / n) := by rw [div_pow]; field_simp
-      _ ≤ Real.exp 1 * (n / n) := by gcongr
-      _ ≤ 2 ^ 2 := by rw [div_self hn0.ne']; linarith [Real.exp_one_lt_d9]
-  · -- `m > √n`
-    have hs0 : 0 < √(n : ℝ) := Real.sqrt_pos.2 hn0
-    have hsq : √(n : ℝ) * √n = n := Real.mul_self_sqrt hn0.le
-    have hs1 : 1 ≤ √(n : ℝ) := Real.one_le_sqrt.2 hn1
-    have hsm : √(n : ℝ) ≤ m := by rw [Real.sqrt_le_left hm0.le]; exact h.le
-    have h1 : ((n : ℝ) + m) ≤ (2 * √n) * m := by nlinarith
-    have h2 : ((n + m - 1).choose m : ℝ) ≤ (2 * Real.exp 1 * √n) ^ m := by
-      calc _ ≤ _ := hch
-        _ ≤ ((2 * √n) * m) ^ m / m.factorial := by gcongr
-        _ = (2 * √n) ^ m * ((m : ℝ) ^ m / m.factorial) := by rw [mul_pow]; ring
-        _ ≤ (2 * √n) ^ m * Real.exp 1 ^ m := by have := pow_div_factorial_le m; gcongr
-        _ = _ := by rw [← mul_pow]; congr 1; ring
-    calc (Real.log n / n) ^ m * ((n + m - 1).choose m / n)
-        ≤ (Real.log n / n) ^ m * ((2 * Real.exp 1 * √n) ^ m / 1) := by gcongr
-      _ = ((2 * Real.exp 1 * Real.log n) * √n / n) ^ m := by rw [div_one, ← mul_pow]; congr 1; ring
-      _ ≤ 1 ^ m := by
-          gcongr
-          rw [div_le_one hn0]
-          calc _ ≤ √n * √n := by gcongr
-            _ = _ := hsq
-      _ ≤ 2 ^ 2 := by norm_num
-
-/-- The bound of the proof of Theorem 2, for all `n ≥ 2` and `m ≥ 1`. -/
-private lemma pow_mul_sidonConst_le_of_two_le {ε : ℝ} (hε : 0 ≤ ε) {n : ℕ} (hn : 2 ≤ n) {m : ℕ}
-    (hm : 1 ≤ m) :
-    (ε * √(Real.log n / n)) ^ m * sidonConst m n ≤
-      Real.exp 1 * m * (2 * √(Real.exp 1) * ε) ^ m := by
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
-  have hlog : 0 ≤ Real.log n := Real.log_nonneg hn1
-  have he0 := Real.exp_pos 1
-  have he1 : 1 ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-  have hch := choose_le_add_pow_div (m := m) (n := n) (by omega)
-  have key : (Real.log n / n) ^ m * ((n + m - 1).choose m / n) ≤ (2 * Real.exp 1) ^ m := by
-    rcases le_or_gt m n with h | h
-    · have hmn : (m : ℝ) ≤ n := by exact_mod_cast h
-      have h2 : Real.log n ^ m / m.factorial ≤ n := by
-        have := Real.pow_div_factorial_le_exp (x := Real.log n) hlog m
-        rwa [Real.exp_log hn0] at this
-      calc _ ≤ (Real.log n / n) ^ m * ((2 * n) ^ m / m.factorial / n) := by
-            have : ((n : ℝ) + m) ^ m / m.factorial ≤ (2 * n) ^ m / m.factorial := by
-              gcongr; linarith
-            have := hch.trans this
-            gcongr
-        _ = 2 ^ m * ((Real.log n ^ m / m.factorial) / n) := by rw [div_pow, mul_pow]; field_simp
-        _ ≤ 2 ^ m * (n / n) := by gcongr
-        _ ≤ _ := by rw [div_self hn0.ne', mul_one]; gcongr; linarith
-    · have hmn : (n : ℝ) ≤ m := by exact_mod_cast h.le
-      have h1 : Real.log n / n ≤ 1 := by
-        rw [div_le_one hn0]; linarith [Real.log_le_sub_one_of_pos hn0]
-      have h2 : ((n + m - 1).choose m : ℝ) ≤ (2 * Real.exp 1) ^ m := by
-        calc _ ≤ _ := hch
-          _ ≤ (2 * m) ^ m / m.factorial := by gcongr; linarith
-          _ = 2 ^ m * ((m : ℝ) ^ m / m.factorial) := by rw [mul_pow]; ring
-          _ ≤ 2 ^ m * Real.exp 1 ^ m := by have := pow_div_factorial_le m; gcongr
-          _ = _ := by rw [← mul_pow]
-      calc _ ≤ 1 ^ m * ((2 * Real.exp 1) ^ m / 1) := by gcongr
-        _ = _ := by simp
-  have h := pow_mul_sidonConst_le_of_sq (n := n) (r := ε * √(Real.log n / n)) (A := 1)
-    (b := √(2 * Real.exp 1) * ε) hm
-    (by omega) (by positivity) zero_le_one (by positivity) (by
-      rw [mul_pow, Real.sq_sqrt (by positivity), mul_pow, mul_pow, Real.sq_sqrt (by positivity),
-        one_pow, one_mul, mul_pow, mul_assoc, mul_comm ((2 * Real.exp 1) ^ m)]
-      gcongr)
-  refine h.trans (le_of_eq ?_)
-  rw [mul_one]; congr 2
-  rw [← mul_assoc, ← Real.sqrt_mul (by norm_num), ← mul_assoc, Real.sqrt_mul (by norm_num),
-    Real.sqrt_mul_self (by norm_num)]
-
-/-- **Theorem 2.** `K_n ≥ γ √(log n / n)` for an absolute constant `γ > 0`. -/
-theorem theorem2 :
-    ∃ γ : ℝ, 0 < γ ∧ ∀ n : ℕ, 1 ≤ n → γ * √(Real.log n / n) ≤ bohrRadius n := by
-  refine ⟨1 / (32 * √(Real.exp 1)), by positivity, fun n hn ↦ ?_⟩
-  rcases eq_or_ne n 1 with rfl | hn1
-  · simpa using (isGreatest_bohrRadius le_rfl).1.1.le
-  have hn2 : 2 ≤ n := by omega
-  have hlog : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-  set ε := 1 / (32 * √(Real.exp 1)) with hε
-  have hq : 2 * √(Real.exp 1) * ε = 1 / 16 := by rw [hε]; field_simp; norm_num
-  have hb : ∀ m : ℕ, (ε * √(Real.log n / n)) ^ (m + 1) * sidonConst (m + 1) n ≤
-      Real.exp 1 * (1 / 8) ^ (m + 1) := by
-    intro m
-    refine (pow_mul_sidonConst_le_of_two_le (by positivity) hn2 (by omega)).trans ?_
-    rw [hq, mul_assoc]
-    gcongr
-    have h1 : ((m + 1 : ℕ) : ℝ) ≤ 2 ^ (m + 1) := by exact_mod_cast (Nat.lt_two_pow_self).le
-    calc _ ≤ (2 : ℝ) ^ (m + 1) * (1 / 16) ^ (m + 1) := by gcongr
-      _ = _ := by rw [← mul_pow]; norm_num
-  have hg : HasSum (fun m : ℕ ↦ Real.exp 1 * (1 / 8 : ℝ) ^ (m + 1)) (Real.exp 1 * (1 / 7)) := by
-    have := ((hasSum_geometric_of_lt_one (r := (1 / 8 : ℝ)) (by norm_num) (by norm_num)).mul_left
-      (1 / 8)).mul_left (Real.exp 1)
-    convert this using 1
-    · funext m; ring
-    · norm_num
-  have hs := Summable.of_nonneg_of_le (fun m ↦ mul_nonneg (by positivity) (sidonConst_nonneg _ _))
-    hb hg.summable
-  refine le_bohrRadius_of_tsum_le hn (by positivity) hs
-    ((hs.tsum_le_tsum hb hg.summable).trans (hg.tsum_eq.le.trans ?_))
-  linarith [Real.exp_one_lt_d9]
-
-/-- The estimate `b(n) ≥ 1/√2 + o(1)`, in the form: for every `c < 1/√2`,
-`K_n ≥ c √(log n / n)` for `n` large. -/
-theorem eventually_mul_sqrt_le_bohrRadius {c : ℝ} (hc : c < 1 / √2) :
-    ∀ᶠ n : ℕ in atTop, c * √(Real.log n / n) ≤ bohrRadius n := by
-  rcases le_or_gt c 0 with h0 | h0
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    exact (mul_nonpos_of_nonpos_of_nonneg h0 (Real.sqrt_nonneg _)).trans
-      (isGreatest_bohrRadius hn).1.1.le
-  have hq1 : √2 * c < 1 := by rwa [lt_div_iff₀' (by positivity)] at hc
-  have hq0 : 0 ≤ √2 * c := by positivity
-  have hev1 : ∀ᶠ n : ℕ in atTop, 2 * Real.exp 1 * Real.log n ≤ √n := by
-    have h := (isLittleO_log_rpow_atTop (r := 1 / 2) (by norm_num)).bound
-      (c := 1 / (2 * Real.exp 1)) (by positivity)
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually h, eventually_ge_atTop 1] with n hn h1
-    have hl : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg (by exact_mod_cast h1)
-    rw [Real.norm_of_nonneg hl, Real.norm_of_nonneg (by positivity), ← Real.sqrt_eq_rpow,
-      one_div, inv_mul_eq_div, le_div_iff₀ (by positivity)] at hn
-    linarith
-  -- each term tends to zero
-  have hterm : ∀ m : ℕ, Tendsto (fun n : ℕ ↦ (c * √(Real.log (n : ℝ) / n)) ^ (m + 1) *
-      sidonConst (m + 1) n) atTop (𝓝 0) := by
-    intro m
-    have hlim : Tendsto (fun n : ℕ ↦ Real.exp 1 * √(Real.log (n : ℝ) ^ (m + 1) / n) *
-        (m + 1 : ℕ) * (√2 * c) ^ (m + 1)) atTop (𝓝 0) := by
-      have h1 : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ) ^ (m + 1) / n) atTop (𝓝 0) := by
-        have := (Real.isLittleO_pow_log_id_atTop (n := m + 1)).tendsto_div_nhds_zero.comp
-          (tendsto_natCast_atTop_atTop (R := ℝ))
-        simpa [Function.comp_def] using this
-      have := (((h1.sqrt).const_mul (Real.exp 1)).mul_const ((m + 1 : ℕ) : ℝ)).mul_const
-        ((√2 * c) ^ (m + 1))
-      simpa using this
-    refine squeeze_zero' ?_ ?_ hlim
-    · filter_upwards with n
-      exact mul_nonneg (by positivity) (sidonConst_nonneg _ _)
-    · filter_upwards [eventually_ge_atTop 1] with n hn
-      refine pow_mul_sidonConst_le_of_sq (by omega) hn (by positivity) (by positivity) h0.le ?_
-      have hD : ((n + (m + 1) - 1).choose (m + 1) : ℝ) ≤ (n : ℝ) ^ (m + 1) := by
-        rw [← Nat.multichoose_eq]
-        exact_mod_cast Nat.multichoose_le_pow n (m + 1)
-      rw [mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), mul_pow]
-      calc _ ≤ (c ^ 2) ^ (m + 1) * (Real.log n / n) ^ (m + 1) * ((n : ℝ) ^ (m + 1) / n) := by gcongr
-        _ = _ := by rw [div_pow]; field_simp
-  have hsum : Summable fun m : ℕ ↦ Real.exp 1 * 2 * (m + 1 : ℕ) * (√2 * c) ^ (m + 1) := by
-    have := (summable_pow_mul_geometric_of_norm_lt_one 1 (r := √2 * c)
-      (by rwa [Real.norm_of_nonneg hq0]))
-    have := ((summable_nat_add_iff 1).2 this).mul_left (Real.exp 1 * 2)
-    refine this.congr fun m ↦ ?_
-    push_cast; ring
-  have hbound : ∀ᶠ n : ℕ in atTop, ∀ m : ℕ, ‖(c * √(Real.log (n : ℝ) / n)) ^ (m + 1) *
-      sidonConst (m + 1) n‖ ≤ Real.exp 1 * 2 * (m + 1 : ℕ) * (√2 * c) ^ (m + 1) := by
-    filter_upwards [hev1, eventually_ge_atTop 2] with n h1 h2 m
-    rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (sidonConst_nonneg _ _))]
-    exact pow_mul_sidonConst_le h0.le h2 h1 (by omega)
-  have hlim := tendsto_tsum_of_dominated_convergence hsum hterm hbound
-  rw [tsum_zero] at hlim
-  filter_upwards [hlim.eventually_le_const (show (0 : ℝ) < 1 / 2 by norm_num), hbound,
-    eventually_ge_atTop 2] with n h1 h2 hn
-  have hlog : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-  exact le_bohrRadius_of_tsum_le (by omega) (by positivity)
-    (Summable.of_norm_bounded hsum h2) h1
-
-/-- The estimate `b(n) ≥ 1/√2 + o(1)` for `b(n) = K_n / √(log n / n)`. -/
-theorem exists_tendsto_zero_le_bohrRadius_div :
-    ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧
-      ∀ n : ℕ, 2 ≤ n → 1 / √2 + ε n ≤ bohrRadius n / √(Real.log n / n) := by
-  refine ⟨fun n ↦ min 0 (bohrRadius n / √(Real.log n / n) - 1 / √2), ?_, fun n _ ↦ ?_⟩
-  swap
-  · dsimp only
-    linarith [min_le_right 0 (bohrRadius n / √(Real.log n / n) - 1 / √2)]
-  refine tendsto_order.2 ⟨fun δ hδ ↦ ?_, fun δ hδ ↦ .of_forall fun n ↦
-    (min_le_left _ _).trans_lt hδ⟩
-  filter_upwards [eventually_mul_sqrt_le_bohrRadius (c := 1 / √2 + δ / 2) (by linarith),
-    eventually_ge_atTop 2] with n h hn
-  have hpos : 0 < √(Real.log n / n) := by
-    have : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-    positivity
-  rw [← le_div_iff₀ hpos] at h
-  exact lt_min hδ (by linarith)
 
 /-! ### The unconditional basis constants -/
 
@@ -806,9 +495,7 @@ theorem bohrRadius_le_min_one_div_iSup {n : ℕ} (hn : 1 ≤ n) :
           coeffSum P * bohrRadius n ^ (m + 1) := by
         rw [coeffSum, sum_mul]
         refine sum_congr rfl fun α hα ↦ ?_
-        have h := hP (mem_support_iff.1 hα)
-        have : α.degree = m + 1 := by rw [← h, Finsupp.degree_eq_weight_one]; rfl
-        rw [this]
+        rw [show α.degree = m + 1 from (hP.degree_eq_sum_deg_support hα).symm]
       rw [e, ← le_div_iff₀ (by positivity)] at h2
       rw [inv_pow, inv_mul_eq_div]; exact h2
     calc _ ≤ ((bohrRadius n)⁻¹ ^ (m + 1)) ^ (1 / ((m : ℝ) + 1)) :=

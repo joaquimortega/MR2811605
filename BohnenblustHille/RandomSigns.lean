@@ -10,8 +10,11 @@ public import Mathlib
 /-!
 # Random signs
 
-A choice of signs that makes finitely many linear forms small at the same time. It is the
-probabilistic argument of the inequality of Salem and Zygmund, as an average over a finite set.
+The two tools for the random polynomials of Section 4 of the paper (and the random Dirichlet
+polynomials of Section 3): signs `ε_a` with `∑_a ε_a v_w(a) ≤ √(2 V log #s)` for finitely many
+vectors `v_w` with `∑_a v_w(a)² ≤ V`, and the distance `π/G` from a point of the unit circle to the
+`G`-th roots of unity. The first is the probabilistic argument of the inequality of Salem and
+Zygmund: the average over all signs of `∑_w exp (l ∑_a ε_a v_w(a))` is at most `#s exp (l² V / 2)`.
 -/
 
 @[expose] public noncomputable section
@@ -74,7 +77,6 @@ theorem exists_signs_sum_le {A W : Type*} [Fintype A] {s : Finset W}
     (v : W → A → ℝ) {V : ℝ} (hV : ∀ w ∈ s, ∑ a, v w a ^ 2 ≤ V) :
     ∃ ε : A → ℝ, (∀ a, ε a = 1 ∨ ε a = -1) ∧
       ∀ w ∈ s, ∑ a, ε a * v w a ≤ √(2 * V * Real.log s.card) := by
-  classical
   rcases s.eq_empty_or_nonempty with rfl | hne
   · exact ⟨fun _ ↦ 1, by simp, by simp⟩
   have hV0 : 0 ≤ V := by
