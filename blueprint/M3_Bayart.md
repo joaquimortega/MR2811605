@@ -1,0 +1,16 @@
+# M3. Bayart's inequality (`Bayart.lean`), Lemma 2
+The paper quotes [2, Th. 9] (through [10]) and indicates a second proof: [19], [26], [24]. We formalize the second one.
+**Step A (one variable)**: `(Σ|a_k|²/(k+1))^{1/2} ≤ (1/2π)∫|p(e^{iθ})|dθ` for a polynomial p. If p = 0 it is trivial.
+ - Let `a_1, …, a_s` be the roots of p in the *open* unit disc (with multiplicity), `p = q ∏ (z - a_i)`, and `F = q ∏ (1 - conj(a_i) z)`, `B = ∏ (z - a_i)/(1 - conj(a_i) z)`. F is a polynomial without zeros in the open disc, `p = B F` there, `|F| = |p|` on the unit circle, `|B| ≤ 1` in the closed disc.
+   Zeros of p on the unit circle stay zeros of F: only the open disc is used.
+ - F has a holomorphic square root h in the open disc (Tau Ceti `Analysis/Complex/BranchLogRoot.lean`, `exists_differentiableOn_pow_eq`, or a primitive of F'/F: `DifferentiableOn.isExactOn_ball`). Let `g = B h`. Then `p = g h` in the disc, `|g|², |h|² ≤ |F|` there.
+ - Let `g = Σ g_k z^k`, `h = Σ h_k z^k` (`hasSum_taylorSeries_on_ball`, `cauchyPowerSeries`). For 0 < r < 1, `Σ_{k≤M}|g_k|² r^{2k} ≤ (1/2π)∫|g(re^{iθ})|²dθ ≤ A(r) := (1/2π)∫|F(re^{iθ})|dθ`, and the same for h (Bessel/Parseval on the circle of radius r; the `k`-th Taylor coefficient is a Fourier coefficient: Cauchy's formula).
+ - `a_k = Σ_{i+j=k} g_i h_j`, so `|a_k|² ≤ (k+1) Σ_{i+j=k}|g_i|²|h_j|²` (Cauchy–Schwarz). Hence `Σ_k |a_k|² r^{2k}/(k+1) ≤ (Σ_i|g_i|²r^{2i})(Σ_j|h_j|²r^{2j}) ≤ A(r)²`, sums over i, j ≤ deg p.
+ - r → 1: `A(r) → A(1) = (1/2π)∫|p|` (F is continuous; `circleAverage` continuous in r, uniform continuity on the closed disc).
+ An alternative is to look first for these facts in `AnalysisToolkit/CirclePolynomials/*` (INDEX.md) and in Mathlib's `Polynomial.sum_sq_norm_coeff_eq_circleAverage`.
+**Step B (one variable, contraction)**: `k + 1 ≤ 2^k`, so `(Σ|a_k|² 2^{-k})^{1/2} ≤ ‖p‖_1`. Translate the circle average to an integral over `UnitAddCircle` (`AddCircle.integral_haarAddCircle_comp_toCircle` of Tau Ceti `MeasureTheory/Integral/Circle/Haar`, `circleAverage` lemmas of the toolkit).
+**Step C (iteration)** `sqrt_sum_sq_norm_coeff_div_two_pow_le`. Induction on the number of variables, for σ = Fin n (then transport by `Fintype.equivFin`: `MvPolynomial.rename`, and the measure-preserving reindexing of the torus). For P in n+1 variables write `P(w, z') = Σ_k w^k P_k(z')` (`MvPolynomial.finSuccEquiv`, or finite families of coefficients
+   indexed by `(k, α')`; the family version avoids polynomial algebra: state the claim for `Σ_{α∈S} c_α z^α`, S a finset of `Fin n → ℕ`).
+   With `N(P)² = Σ|a_α|²2^{-|α|}`: `N(P)² = Σ_{α'} 2^{-|α'|} Σ_k 2^{-k}|a_{k,α'}|² ≤ Σ_{α'} (∫_w |2^{-|α'|/2} Σ_k a_{k,α'} w^k| dw)²` (Step B for each α') `≤ (∫_w (Σ_{α'} 2^{-|α'|} |Σ_k a_{k,α'} w^k|²)^{1/2} dw)²` (Minkowski: the norm of an integral in `EuclideanSpace` is at most the integral of the norm;
+   or Tau Ceti `MinkowskiIntegral.sum_Lp_lintegral_le`) `= (∫_w N(P(w,·)) dw)² ≤ (∫_w ∫_{z'} |P(w,z')|)²` (induction for each fixed w), and Fubini (`MeasureTheory.volume_preserving_piFinSuccAbove`, `integral_prod`; everything is continuous on a compact space).
+**Lemma 2**: for m-homogeneous P all α in the support have degree m, so the left side of Step C is `2^{-m/2}(Σ|a_α|²)^{1/2}`; multiply by `(√2)^m`.

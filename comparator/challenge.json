@@ -1,0 +1,9 @@
+{"root": "BohnenblustHille", "challenge": "BohnenblustHilleChallenge", "solution": "BohnenblustHilleSolution",
+ "theorems": ["BohnenblustHille.theorem1", "BohnenblustHille.bohnenblustHille", "BohnenblustHille.corollary1", "BohnenblustHille.theorem2", "BohnenblustHille.theorem3", "BohnenblustHille.corollary2",
+  "BohnenblustHille.blei", "BohnenblustHille.bayart", "BohnenblustHille.wiener", "BohnenblustHille.lemma4", "BohnenblustHille.harris",
+  "BohnenblustHille.isLeast_sidonConst", "BohnenblustHille.sidonConst_one", "BohnenblustHille.sidonConst_le_sqrt_choose", "BohnenblustHille.exists_sidonConst_le_pow_mul", "BohnenblustHille.sidonConst_eq_unconditionalConst", "BohnenblustHille.exists_choose_rpow_le_pow_mul_sidonConst",
+  "BohnenblustHille.isGreatest_bohrRadius", "BohnenblustHille.bohrRadius_one", "BohnenblustHille.one_third_mul_sqrt_le_bohrRadius", "BohnenblustHille.bohrRadius_le_two_mul_sqrt", "BohnenblustHille.formula10", "BohnenblustHille.exists_tendsto_zero_le_bohrRadius_div",
+  "BohnenblustHille.one_div_three_mul_iSup_le_bohrRadius", "BohnenblustHille.bohrRadius_le_min_one_div_iSup",
+  "BohnenblustHille.isLeast_dirichletSidon", "BohnenblustHille.eventually_dirichletSidon_le", "BohnenblustHille.eventually_le_dirichletSidon", "BohnenblustHille.eventually_exists_dirichletSup_le_one",
+  "BohnenblustHille.summable_of_lt", "BohnenblustHille.exists_not_summable_of_gt", "BohnenblustHille.summable_norm_mul_rpow_neg_half",
+  "BohnenblustHille.polarForm_diag", "BohnenblustHille.polarForm_comp_perm", "BohnenblustHille.exists_perm_comp_eq_iff", "BohnenblustHille.bohnenblustHille_multilinear", "BohnenblustHille.littlewood_four_thirds"]}
