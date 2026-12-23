@@ -34,7 +34,7 @@ None of them affects a numbered statement: Theorems 1–3, Corollaries 1 and 2 a
 - **Optimality of the exponent in (3)**, quoted from [6], follows from the same random polynomials.
 
 ## 3. Differences between the TeX file and the PDF
-The TeX file (`bohi20.tex`) is an earlier version, compared with the PDF by reading both and with a comparison word by word. The statements and formulas agree with one exception: after (8) the TeX file has "`c^m` with `c < 1`", and the PDF has `c > 1`, which is right. The other differences: "is best possible" / "cannot be improved" (exponent in (3)), the second grant of the third author,
+The TeX file (`bohi20.tex`) is an earlier version, compared with the PDF word by word (by a program) and display by display (by eye). The statements and formulas agree with one exception: after (8) the TeX file has "`c^m` with `c < 1`", and the PDF has `c > 1`, which is right. The other differences: "is best possible" / "cannot be improved" (exponent in (3)), the second grant of the third author,
 the order of the references [7]/[8] and [14]/[15], abbreviations ("Theorem"/"Th."), the format of the references and addresses. `fixed/base.tex` is the TeX file with these differences removed (except abbreviations and typography).
 
 ## 4. Simplifications
