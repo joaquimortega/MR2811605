@@ -9,3 +9,7 @@ The paper quotes [12, Section 2.1]. The proof here is the same idea (random sign
 **Lower estimate for S(N)**: `Σ|a_n| ≤ S(N)‖Q‖ ≤ S(N)`.
 **Theorem 3.** L(N) > 0 for N ≥ 16 and S(N) > 0; define ε(N) by the formula, `ε(N) = (log(S(N)/√N))/L(N) + 1/√2`; both estimates give |ε(N)| ≤ ε eventually.
 Additions: `‖cQ‖ = c‖Q‖` for c ≥ 0 by `Real.mul_iSup_of_nonneg`. `eventually_le_dirichletSidon` and `theorem3` are deduced in scratch rv3_interfaces.
+
+## Implementation notes
+* `exists_signs_dirichletSup_le`: `χ_ω(n)` is defined directly as `∏_{p≤y} root(ω_p)^{v_p(n)}`, without `exists_monoidWithZeroHom_apply_prime`. The sum of exponents is bounded by `n` (not by `log₂N`), so the error is `≤ N·N·π/(4N²) = π/4`. The norm must be estimated by `|z|² = Re² + Im²` (the bound `|z| ≤ |Re| + |Im|` of the first display above is too weak for the constant 6).
+* `eventually_exists_dirichletSup_le_one`: `δ = min(1/2, ε/4)`; `√(ℓ/u)` is written `L/u`. The bound `j ≤ ℓ/((1-δ) log y)` needs only `log N ≥ 0` (`exists_le_mul_pow`). All the thresholds reduce to `u ≥ T` and `u ≤ min(1/4, ε²/4) ℓ`, using `u ≤ L`. The computations are the private lemmas `mul_log_div_le` and `lower_exponent_le`.

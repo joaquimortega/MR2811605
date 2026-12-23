@@ -20,31 +20,6 @@ open Finset Filter Topology
 
 namespace BohnenblustHille
 
-private theorem logScale_eq_zero {x : ℝ} (h1 : 1 ≤ x) (hx : x ≤ Real.exp 1) :
-    logScale x = 0 := by
-  refine Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (Real.log_nonneg h1) ?_)
-  exact Real.log_nonpos (Real.log_nonneg h1) (by rwa [Real.log_le_iff_le_exp (by linarith)])
-
-private theorem monotoneOn_logScale : MonotoneOn logScale (Set.Ici 1) := by
-  intro x hx y _ hxy
-  rcases le_total x (Real.exp 1) with h | h
-  · rw [logScale_eq_zero hx h]
-    exact Real.sqrt_nonneg _
-  · have hx0 : 0 < x := (Real.exp_pos 1).trans_le h
-    have h1 : 1 ≤ Real.log x := by rwa [Real.le_log_iff_exp_le hx0]
-    have h2 := Real.log_le_log hx0 hxy
-    exact Real.sqrt_le_sqrt (mul_le_mul h2 (Real.log_le_log (by linarith) h2)
-      (Real.log_nonneg h1) (by linarith))
-
-/-- `L(x) ≥ √(log x)` for `x ≥ e^e`. -/
-private theorem sqrt_log_le_logScale {x : ℝ} (hx : Real.exp (Real.exp 1) ≤ x) :
-    √(Real.log x) ≤ logScale x := by
-  have hx0 := (Real.exp_pos _).trans_le hx
-  have h1 : Real.exp 1 ≤ Real.log x := by rwa [Real.le_log_iff_exp_le hx0]
-  have h2 : 1 ≤ Real.log (Real.log x) := by
-    rwa [Real.le_log_iff_exp_le ((Real.exp_pos 1).trans_le h1)]
-  exact Real.sqrt_le_sqrt (le_mul_of_one_le_right ((Real.exp_pos 1).le.trans h1) h2)
-
 private theorem tendsto_logScale_pow {b : ℝ} (hb : 1 < b) :
     Tendsto (fun k : ℕ ↦ logScale (b ^ k)) atTop atTop := by
   have h1 : Tendsto (fun k : ℕ ↦ √(Real.log (b ^ k))) atTop atTop :=
