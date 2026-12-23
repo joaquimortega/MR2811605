@@ -30,4 +30,4 @@ Quality pass:
 - The probability-measure instance of the circle is Tau Ceti's (`MeasureTheory/Measure/Haar/UnitAddTorus`), not one declared here.
 - `norm_torusPoint` is used by the files of M3 and M4; `continuous_torusPoint` by `Polydisc.lean` and `Bayart.lean`.
 - The passage from the open to the closed polydisc (item 2) is now `le_on_closure` with `closure_pi_set`, not a limit `r → 1`.
-- The scaling `P(cz) = c^m P(z)` is Mathlib's `IsHomogeneous.eval_smul` (the private `eval_mul_of_isHomogeneous` is gone).
+- The scaling `P(cz) = c^m P(z)` is Mathlib's `IsHomogeneous.eval_smul`.

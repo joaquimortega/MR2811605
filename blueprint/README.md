@@ -9,7 +9,7 @@ The statements are in the `.lean` files; the documents `Mx_*.md` give the proofs
 | M0 | `Defs.lean`, `Polydisc.lean` | definitions; norms on the polydisc | – |
 | M1 | `Polar.lean` | Section 2, inequality (13) of Harris | M0 |
 | M2 | `Blei.lean` | Lemma 1 | – |
-| M3 | `Bayart.lean` | Lemma 2 | M0 |
+| M3 | `HardyLittlewood.lean`, `Bayart.lean` | Lemma 2 | M0 |
 | M4 | `MainTheorem.lean`, `Multilinear.lean` | Theorem 1, Corollary 1, (6)–(8); (1), (2) | M0–M3 |
 | M5 | `BohrRadius.lean`, `BohrRadiusLower.lean` | Lemma 3, Theorem 2, (9) left, `b(n) ≥ 1/√2 + o(1)`, [16, Th. 2.2] | M0, M4 |
 | M6 | `RandomSigns.lean`, `RandomPolynomials.lean` | (9) right, (10), remark after (8), optimality of the exponent in (3) | M0, M4, M5 |

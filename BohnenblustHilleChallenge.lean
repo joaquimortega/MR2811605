@@ -372,17 +372,6 @@ theorem one_third_mul_sqrt_le_bohrRadius {n : ℕ} (hn : 1 ≤ n) :
 theorem bohrRadius_one : bohrRadius 1 = 1 / 3 := by
   sorry
 
-/-- **Theorem 2.** `K_n ≥ γ √(log n / n)` for an absolute constant `γ > 0`. -/
-theorem theorem2 :
-    ∃ γ : ℝ, 0 < γ ∧ ∀ n : ℕ, 1 ≤ n → γ * √(Real.log n / n) ≤ bohrRadius n := by
-  sorry
-
-/-- The estimate `b(n) ≥ 1/√2 + o(1)` for `b(n) = K_n / √(log n / n)`. -/
-theorem exists_tendsto_zero_le_bohrRadius_div :
-    ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧
-      ∀ n : ℕ, 2 ≤ n → 1 / √2 + ε n ≤ bohrRadius n / √(Real.log n / n) := by
-  sorry
-
 /-- The relation between the Bohr radius and the unconditional basis constants `C_m` of the
 monomials of degree `m`, lower estimate: `K_n ≥ 1 / (3 sup_m C_m^{1/m})`. -/
 theorem one_div_three_mul_iSup_le_bohrRadius {n : ℕ} (hn : 1 ≤ n) :
@@ -394,6 +383,36 @@ monomials of degree `m`, upper estimate: `K_n ≤ min(1/3, 1 / sup_m C_m^{1/m})`
 theorem bohrRadius_le_min_one_div_iSup {n : ℕ} (hn : 1 ≤ n) :
     bohrRadius n ≤
       min (1 / 3) (1 / ⨆ m : ℕ, unconditionalConst (m + 1) n ^ (1 / ((m : ℝ) + 1))) := by
+  sorry
+
+end BohnenblustHille
+
+end
+
+end
+
+run_cmd do
+  let source := `BohnenblustHille.BohrRadiusLower
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MvPolynomial Finset Filter Topology
+
+@[expose] public noncomputable section
+
+namespace BohnenblustHille
+
+/-- **Theorem 2.** `K_n ≥ γ √(log n / n)` for an absolute constant `γ > 0`. -/
+theorem theorem2 :
+    ∃ γ : ℝ, 0 < γ ∧ ∀ n : ℕ, 1 ≤ n → γ * √(Real.log n / n) ≤ bohrRadius n := by
+  sorry
+
+/-- The estimate `b(n) ≥ 1/√2 + o(1)` for `b(n) = K_n / √(log n / n)`. -/
+theorem exists_tendsto_zero_le_bohrRadius_div :
+    ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧
+      ∀ n : ℕ, 2 ≤ n → 1 / √2 + ε n ≤ bohrRadius n / √(Real.log n / n) := by
   sorry
 
 end BohnenblustHille

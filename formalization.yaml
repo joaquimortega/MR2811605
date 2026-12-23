@@ -1,0 +1,361 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "The Bohnenblust–Hille inequality for homogeneous polynomials is hypercontractive (Defant–Frerick–Ortega-Cerdà–Ounaïes–Seip 2011)"
+  description: >-
+    A Lean 4 / Mathlib formalization of A. Defant, L. Frerick, J. Ortega-Cerdà, M. Ounaïes, K. Seip,
+    "The Bohnenblust–Hille inequality for homogeneous polynomials is hypercontractive", Ann. of Math. (2)
+    174 (2011), 485–497 (MR2811605).
+
+    Main results formalized: Theorem 1 (the polynomial Bohnenblust-Hille inequality: the l^(2m/(m+1)) norm of
+    the coefficients of an m-homogeneous polynomial is at most C^m times its supremum on the polydisc, for an
+    absolute constant C, with the explicit constant of the paper); Corollary 1 (Sidon constants of the
+    monomials of degree m); Theorem 2 (the n-dimensional Bohr radius is of the exact order sqrt(log n/n), with
+    the lower constant 1/sqrt 2 + o(1)); Theorem 3 (asymptotics of the Sidon constant of the Dirichlet
+    polynomials of length N); Corollary 2 (the exact constant 1/sqrt 2 in the weighted absolute convergence of
+    bounded Dirichlet series on the line Re s = 1/2).
+
+    Techniques. Polarization and Harris's inequality; mixed norm inequalities of Blei; hypercontractive
+    estimates of Hardy-Littlewood and Bayart; random polynomials; Bohr's correspondence and Kronecker's
+    theorem; smooth numbers, Rankin's method and Mertens' theorems.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records the
+    gaps and misprints found, and the changes and simplifications; a corrected version of the paper is
+    fixed/bohnenblust_hille_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "The Bohnenblust–Hille inequality for homogeneous polynomials is hypercontractive"
+    authors: ["Andreas Defant", "Leonhard Frerick", "Joaquim Ortega-Cerdà", "Myriam Ounaïes", "Kristian Seip"]
+    id: "Ann. of Math. (2) 174 (2011), 485–497; MR2811605; doi:10.4007/annals.2011.174.1.13"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The gaps and misprints found, and how they are repaired, are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Dependency (v0.3.0, private); it fixes the versions of Mathlib and Tau Ceti."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Dependency (commit b1f62893): Kronecker's theorem, Mertens' theorems, the Schwarz-Pick lemma, homogeneous polynomials."
+
+classification:
+  arxiv: ["math.CV", "math.FA", "math.NT"]
+  msc2020: ["32A05", "46B07", "43A46", "11M41", "30B50"]
+
+status:
+  scope: >-
+    Everything the paper proves, and the quoted results that its proofs use, without literature
+    hypotheses. 6721 lines in BohnenblustHille/ (19 files); no sorry, axiom or
+    native_decide; no linter warning with the Mathlib standard set; 40 theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "BohnenblustHille.theorem1"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.bohnenblustHille"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.corollary1"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.theorem2"
+      file: "BohnenblustHille/BohrRadiusLower.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.theorem3"
+      file: "BohnenblustHille/SidonLower.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.corollary2"
+      file: "BohnenblustHille/Corollary2.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.blei"
+      file: "BohnenblustHille/Blei.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.bayart"
+      file: "BohnenblustHille/Bayart.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.wiener"
+      file: "BohnenblustHille/BohrRadius.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.lemma4"
+      file: "BohnenblustHille/PartialSums.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.harris"
+      file: "BohnenblustHille/Polar.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.isLeast_sidonConst"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.sidonConst_one"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.sidonConst_le_sqrt_choose"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.exists_sidonConst_le_pow_mul"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.sidonConst_eq_unconditionalConst"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.exists_choose_rpow_le_pow_mul_sidonConst"
+      file: "BohnenblustHille/RandomPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.isGreatest_bohrRadius"
+      file: "BohnenblustHille/BohrRadius.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.bohrRadius_one"
+      file: "BohnenblustHille/BohrRadius.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.one_third_mul_sqrt_le_bohrRadius"
+      file: "BohnenblustHille/BohrRadius.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.bohrRadius_le_two_mul_sqrt"
+      file: "BohnenblustHille/RandomPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.formula10"
+      file: "BohnenblustHille/RandomPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.exists_tendsto_zero_le_bohrRadius_div"
+      file: "BohnenblustHille/BohrRadiusLower.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.one_div_three_mul_iSup_le_bohrRadius"
+      file: "BohnenblustHille/BohrRadius.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.bohrRadius_le_min_one_div_iSup"
+      file: "BohnenblustHille/BohrRadius.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.isLeast_dirichletSidon"
+      file: "BohnenblustHille/BohrCorrespondence.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.eventually_dirichletSidon_le"
+      file: "BohnenblustHille/SidonUpper.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.eventually_le_dirichletSidon"
+      file: "BohnenblustHille/SidonLower.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.eventually_exists_dirichletSup_le_one"
+      file: "BohnenblustHille/SidonLower.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.summable_of_lt"
+      file: "BohnenblustHille/Corollary2.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.exists_not_summable_of_gt"
+      file: "BohnenblustHille/Corollary2.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.summable_norm_mul_rpow_neg_half"
+      file: "BohnenblustHille/Corollary2.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.polarForm_diag"
+      file: "BohnenblustHille/Polar.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.polarForm_comp_perm"
+      file: "BohnenblustHille/Polar.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.exists_perm_comp_eq_iff"
+      file: "BohnenblustHille/Polar.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.bohnenblustHille_multilinear"
+      file: "BohnenblustHille/Multilinear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.littlewood_four_thirds"
+      file: "BohnenblustHille/Multilinear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.sum_sqrt_sum_classCard_mul_le"
+      file: "BohnenblustHille/MainTheorem.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.exists_rpow_le_pow_mul_sidonConst"
+      file: "BohnenblustHille/RandomPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "BohnenblustHille.exists_mul_supNorm_lt_of_lt"
+      file: "BohnenblustHille/RandomPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: definitions, statements, a proof document per module, merging, the
+        corrected paper. Three independent referee agents reviewed the statements and the proof
+        documents, and found Lean proofs of many statements while testing them. Each agent worked in its own git worktree with a memory-capped build wrapper; a
+        script listed at every merge the statements that had changed. Further agents did the quality
+        pass (blueprint/QUALITY_PASS.md).
+      cost:
+        wall_time: "one day (23 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Polynomials are MvPolynomial (Fin n) over the complex numbers. Points of the polydisc are given, for Dirichlet
+    polynomials, as completely multiplicative functions. Theorem 1 and Corollary 1 are proved without the
+    hypothesis n > 1. Theorem 2 and the lower estimate of b(n) are deduced from one estimate of S(m,n), and in the
+    second half of Corollary 2 the Dirichlet polynomials have disjoint supports. Lemma 4 is proved by convolution
+    with an integrable kernel instead of Perron's formula. The list of changes is in NOTEBOOK.md, section 2.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent referee agents (reviews/rv1, rv2, rv3)"
+  notes: >-
+    Definitions, statements and proof documents were reviewed before the implementation. The few statements
+    added or strengthened in answer to the reviews were not reviewed again. The main statements are checked
+    by lake comparator against the self-contained BohnenblustHilleChallenge.lean.
+
+alignment:
+  namespace: "BohnenblustHille"
+  note: "Definitions: BohnenblustHille/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

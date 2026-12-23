@@ -16,7 +16,7 @@ The paper quotes [2, Th. 9] (through [10]) and indicates a second proof: [19], [
 **Lemma 2**: for m-homogeneous P all α in the support have degree m, so the left side of Step C is `2^{-m/2}(Σ|a_α|²)^{1/2}`; multiply by `(√2)^m`.
 
 **Additions of the referee rv1** (where they differ from the text above, follow these).
-The argument is right, but these steps are not explained and each is work for an implementer: that a disc is `IsSimplyConnected`; `a_k = Σ g_i h_j` for Taylor coefficients of non-polynomial functions; Bessel's inequality on the circle of radius r. A complete proof without any of them, formalized in `scratch/HardyLittlewood.lean`:
+The argument is right, but these steps are not explained and each is work for an implementer: that a disc is `IsSimplyConnected`; `a_k = Σ g_i h_j` for Taylor coefficients of non-polynomial functions; Bessel's inequality on the circle of radius r. A complete proof without any of them:
    - *Factorization, one root at a time.* Say that p *has a factorization* if there are a polynomial F and functions g, h holomorphic in 𝔻 with `p = g h`, `|g|² ≤ |F|`, `|h|² ≤ |F|` in 𝔻 and `|F| = |p|` on the circle. If p and q have one, so has pq (multiply everything). A constant c has one: `F = c`, `g = h = c^{1/2}`.
      `z - a` with |a| < 1: `F = 1 - āz`, `h = (1 - āz)^{1/2}`, `g = (z-a)/(1-āz) · h`; from `|1-āz|² - |z-a|² = (1-|a|²)(1-|z|²)` one gets `|g| ≤ |h|` in 𝔻 and `|F| = |z-a|` on the circle.
      `z - a` with |a| ≥ 1: `F = z - a`, `g = h = (-a)^{1/2}(1 - z/a)^{1/2}`. The roots are principal branches (`Complex.cpow`, exponent 1/2), holomorphic because `Re(1 - dz) > 0` for |d| ≤ 1, |z| < 1 (`DifferentiableAt.cpow_const`).
@@ -26,7 +26,7 @@ The argument is right, but these steps are not explained and each is work for an
      `avg|G_n|² ≤ avg|F(r·)| + δ_n(2K+1)`, the same for H_n, and `|p(rz) - G_nH_n(z)| ≤ δ_n(2K+1)`, so the coefficients of `G_nH_n` tend to `p_k r^k` (a coefficient is at most the maximum on the circle). The limit n → ∞ gives `Σ_k |p_k r^k|²/(k+1) ≤ (avg_{|z|=r}|F|)²`.
    - *r → 1*: the left side is a polynomial in r, and `r ↦ circleAverage |F| 0 r` is continuous (`Real.Continuous.circleAverage`). Finally `avg_{|z|=1}|F| = avg_{|z|=1}|p|` (`Real.circleAverage_congr_sphere`).
 
-   Step B and step C are right. For C the form that works well is for families `c : (Fin n → Fin N) → ℂ` (sums over a finite type, `Fin.consEquiv`), Minkowski as `norm_integral_le_integral_norm` in `EuclideanSpace ℝ (Fin n → Fin N)`, Fubini with `volume_preserving_piFinSuccAbove`, and transport with `volume_measurePreserving_piCongrLeft`: `scratch/BayartProof.lean`.
+   Step B and step C are right. For C the form that works well is for families `c : (Fin n → Fin N) → ℂ` (sums over a finite type, `Fin.consEquiv`), Minkowski as `norm_integral_le_integral_norm` in `EuclideanSpace ℝ (Fin n → Fin N)`, Fubini with `volume_preserving_piFinSuccAbove`, and transport with `volume_measurePreserving_piCongrLeft`:
 
 ## Implementation notes
 * The written proof is followed in the form of the referee additions above. Step A is in `HardyLittlewood.lean`: factorization root by root with principal square roots, and
