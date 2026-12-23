@@ -17,7 +17,7 @@ None of them affects a numbered statement: Theorems 1–3, Corollaries 1 and 2 a
 7. **Bohr radius.** The set in the definition of `K_n` is an interval `(0, K_n]`: that it is nonempty and closed on the right needs an argument (`isGreatest_bohrRadius`). In the relation with the unconditional basis constants (p. 493) the constants `C_m` depend on `n`, and `sup_m` is over `m ≥ 1`.
 8. **Formula (13).** `m_j = 0` is allowed, with `0^0 = 1`. The paper does not say where the points `z⁽ʲ⁾` are; it is used on the torus, that is, in the closed polydisc, and it is proved there.
 9. **Proof of Theorem 1 (p. 493).** `λ_{i_k}(z)` can be chosen only with `B(…) ≥ 0`, since the value can be 0.
-10. **Lemma 1 and Lemma 2** hold also for `m = 1` and `n = 1`; Theorem 1 for `m = 1` too (with constant 1); Theorem 1 and Corollary 1 for all `n`. (10) and the proof of Theorem 2 are for `n > 1`; Theorem 2 is trivial for `n = 1`.
+10. **Superfluous hypotheses.** Lemma 1 and Lemma 2 hold also for `m = 1` and `n = 1`; Lemma 3 for polynomials in any set of variables; Theorem 1 for `m = 1` too (with constant 1); Theorem 1 and Corollary 1 for all `n`. (10) and the proof of Theorem 2 are for `n > 1`; Theorem 2 is trivial for `n = 1`.
 11. **Misprints.** "such for every" (p. 486), "absolut constant" (p. 488), "is smaller than" for "is not larger than" (p. 491), `dμ` for `dμⁿ` (p. 493), "the right-hand is finite" (p. 494), "Queffeléc" (p. 489), "it adds a level precision" (p. 490).
 
 ## 2. Changes with respect to the paper
@@ -40,5 +40,6 @@ the order of the references [7]/[8] and [14]/[15], abbreviations ("Theorem"/"Th.
 ## 4. Simplifications
 - **Theorem 2 and `b(n) ≥ 1/√2 + o(1)`.** Corollary 1 is enough for all `m` (item 1.2). It is convenient to write it as `S(m,n) ≤ e m (√2)^m √(D/n)`, `D = binom(n+m-1, m)`: since `(n/m)^m ≤ D`, `D^{(m-1)/(2m)} = √D/D^{1/(2m)} ≤ √m √(D/n)`. Then only `(log n/n)^m D/n` has to be estimated; it is `≤ (2e)^m` always (Theorem 2) and `≤ 4` for all `m` if `n` is large.
 - Taking the coefficients of `Q_k` in a dyadic window makes the second half of Corollary 2 almost immediate (item 1.5).
+- **Lemma 3** also follows from Parseval's identity applied to `f(λ)(1+βλ^m)`, `f(λ) = P(λz)`, with `|β| = |a_0|` and a suitable phase, without the Schwarz–Pick lemma (not formalized).
 - Theorem 3, upper estimate: for the parts `l` with `m` prime factors, all larger than `(log N)^{1/2-η}`, Rankin's method gives directly the factor `exp(-(m/2)·½ log log N)`; together with `N^{-1/(2m)}`, that comes from Theorem 1, and the inequality between the arithmetic and geometric means this is `1/√2`.
 - The inequalities (1) and (2) for `m`-linear forms follow from Lemmas 1 and 2 in the same way as Theorem 1, without Khinchine's inequality.
